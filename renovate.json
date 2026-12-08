@@ -32,6 +32,17 @@
     {
       "matchPackagePatterns": ["System.Resources.Extensions"],
       "enabled": false
+    },
+    {
+      "matchPackageNames": ["System.Text.Json"],
+      "automerge": true,
+      "automergeType": "branch",
+      "separateMinorPatch": true
+    },
+    {
+      "matchPackageNames": ["System.Text.Json"],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false
     }
   ]
 }
