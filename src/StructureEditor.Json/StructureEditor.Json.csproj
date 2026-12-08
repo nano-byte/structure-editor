@@ -19,7 +19,7 @@
     <ProjectReference Include="..\StructureEditor\StructureEditor.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)'=='net472'">
-    <PackageReference Include="System.Text.Json" Version="11.0.0" />
+    <PackageReference Include="System.Text.Json" Version="11.0.1" />
   </ItemGroup>
 
 </Project>
