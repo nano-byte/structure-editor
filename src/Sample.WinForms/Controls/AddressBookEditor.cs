@@ -37,6 +37,10 @@ public class AddressBookEditor : StructureEditor<AddressBook>
            .AddPolymorphicProperty(x => PropertyPointer.ForNullable(() => x.PrimaryNumber))
            .AddElement("Primary Landline Number", () => new LandlineNumber())
            .AddElement("Primary Mobile Number", () => new MobileNumber());
+
+        ContextMenuProvider = target => target is Contact contact
+            ? new ContextMenuStrip {Items = {{"Copy name", null, (_, _) => Clipboard.SetText(contact.ToString())}}}
+            : null;
     }
 
     private const string FileFilter = "XML File (*.xml)|*.xml"

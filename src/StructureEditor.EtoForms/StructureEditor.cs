@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Eto.Drawing;
 using Eto.Forms;
+using NanoByte.Common.EtoControls;
 using NanoByte.Common.Undo;
 
 namespace NanoByte.StructureEditor.EtoForms;
@@ -72,6 +73,8 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
                 Application.Instance.AsyncInvoke(RestoreTreeSelection);
             }
         };
+
+        _treeView.MouseDown += TreeViewMouseDown;
 
         _textEditor.ContentChanged += text => _presenter.UpdateFromText(text);
 
@@ -526,6 +529,45 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
 
         // Defer, since the platform may still have callbacks queued for the control (e.g., for it being shown)
         if (oldControl != null) Application.Instance.AsyncInvoke(oldControl.Dispose);
+    }
+    #endregion
+
+    #region Context menu
+    /// <summary>
+    /// Provides the context menu for the target of a node in the tree; <c>null</c> to use targets implementing <see cref="IContextMenu"/>.
+    /// </summary>
+    /// <remarks>Called each time a menu is about to be shown, so the menu can reflect the target's current state. The editor disposes the menu after it has closed, so return a new instance each time.</remarks>
+    public Func<object, ContextMenu?>? ContextMenuProvider { get; set; }
+
+    private ContextMenu? GetContextMenu(object target)
+        => ContextMenuProvider is {} provider
+            ? provider(target)
+            : (target as IContextMenu)?.GetContextMenu();
+
+    private void TreeViewMouseDown(object? sender, MouseEventArgs e)
+    {
+        if (e.Buttons != MouseButtons.Alternate) return;
+        if (_treeView.GetCellAt(e.Location).Item is not TreeItem item) return;
+
+        // Select the item first, so that context menu actions apply to it
+        if (item != _selectedItem)
+        {
+            SetTreeSelection(item);
+            OnUserSelected(item);
+        }
+
+        // The selection is refused while the text editor holds input that cannot be applied
+        if (_selectedItem != item) return;
+
+        CommitAndRebuild();
+        if (_textEditor.HasUnappliedChanges) return;
+
+        if (_selectedItem?.Node.Target is {} target && GetContextMenu(target) is {} menu)
+        {
+            e.Handled = true;
+            menu.Closed += delegate { Application.Instance.AsyncInvoke(menu.Dispose); };
+            menu.Show(_treeView);
+        }
     }
     #endregion
 }
