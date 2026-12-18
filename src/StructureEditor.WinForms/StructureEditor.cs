@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
+using NanoByte.Common.Controls;
 using NanoByte.Common.Undo;
 using NanoByte.StructureEditor.WinForms.Resources;
 using System.ComponentModel;
@@ -76,6 +77,8 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
     {
         _buttonRemove.Click += (_, _) => Remove();
         _treeView.AfterSelect += treeView_AfterSelect;
+        _treeView.NodeMouseClick += treeView_NodeMouseClick;
+        _treeView.KeyDown += treeView_KeyDown;
         _textEditor.ContentChanged += TextEditorContentChanged;
 
         Controls.Add(new SplitContainer
@@ -406,6 +409,51 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
     {
         if (_presenter.UpdateFromText(text))
             _textEditor.ClearUndoStack();
+    }
+    #endregion
+
+    #region Context menu
+    /// <summary>
+    /// Provides the context menu for the target of a node in the tree; <c>null</c> to use targets implementing <see cref="IContextMenu"/>.
+    /// </summary>
+    /// <remarks>Called each time a menu is about to be shown, so the menu can reflect the target's current state. The editor disposes the menu after it has closed, so return a new instance each time.</remarks>
+    [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public Func<object, ContextMenuStrip?>? ContextMenuProvider { get; set; }
+
+    private ContextMenuStrip? GetContextMenu(object target)
+        => ContextMenuProvider is {} provider
+            ? provider(target)
+            : (target as IContextMenu)?.GetContextMenu();
+
+    private void treeView_NodeMouseClick(object? sender, TreeNodeMouseClickEventArgs e)
+    {
+        if (e.Button != MouseButtons.Right || e.Node is not StructureTreeNode node) return;
+
+        // Move the focus to the tree, like a left-click does, so that the editors apply their input or keep invalid text from being discarded
+        if (!_treeView.Focused && !_treeView.Focus()) return;
+
+        // Select the node first, so that context menu actions apply to it
+        _treeView.SelectedNode = node;
+        ShowContextMenu(e.Location);
+    }
+
+    private void treeView_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyCode != Keys.Apps && e.KeyData != (Keys.Shift | Keys.F10)) return;
+        if (SelectedNode is not {} node) return;
+
+        e.Handled = true;
+        ShowContextMenu(new(node.Bounds.Left, node.Bounds.Bottom));
+    }
+
+    private void ShowContextMenu(System.Drawing.Point location)
+    {
+        _textEditor.CommitPendingChanges();
+        if (_rebuildScheduled) RebuildOnce(null, EventArgs.Empty);
+
+        if (SelectedTarget is not {} target || GetContextMenu(target) is not {} menu) return;
+        menu.Closed += (_, _) => BeginInvoke(menu.Dispose);
+        menu.Show(_treeView, location);
     }
     #endregion
 }

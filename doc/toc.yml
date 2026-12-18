@@ -10,6 +10,8 @@
   href: undo-redo.md
 - name: Custom editors
   href: custom-editors.md
+- name: Context menus
+  href: context-menus.md
 - name: Custom frontends
   href: custom-frontends.md
 - name: API

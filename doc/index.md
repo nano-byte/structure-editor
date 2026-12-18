@@ -121,6 +121,10 @@ For Newtonsoft.Json, add a reference to the [NanoByte.StructureEditor.Newtonsoft
 
 Polymorphic lists and properties need extra attributes or settings to round-trip through JSON. See [Serialization formats](serialization-formats.md) for details.
 
+### Context menus
+
+Right-clicking a node in the tree shows a context menu for its target object, supplied either by the `ContextMenuProvider` property or by the target itself. See [Context menus](context-menus.md) for details.
+
 ### Samples
 
 Take a look at the sample projects for a more complete setup, including custom node editors and undo/redo functionality. Both use the same data model from [Sample](https://github.com/nano-byte/structure-editor/tree/master/src/Sample):
