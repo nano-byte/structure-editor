@@ -75,6 +75,7 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
 
     private void SetupControls()
     {
+        _buttonAdd.DropDownOpening += buttonAdd_DropDownOpening;
         _buttonRemove.Click += (_, _) => Remove();
         _treeView.AfterSelect += treeView_AfterSelect;
         _treeView.NodeMouseClick += treeView_NodeMouseClick;
@@ -155,9 +156,8 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
         get => _presenter.Serializer;
         set
         {
-            // Apply pending text input, which may replace the selected node's target, so rebuild immediately
-            _textEditor.CommitPendingChanges();
-            if (_rebuildScheduled) RebuildOnce(null, EventArgs.Empty);
+            // Apply pending input, which may replace the selected node's target, so rebuild immediately
+            CommitAndRebuild();
 
             _presenter.Serializer = value;
             _textEditor.SetContent(GetSerialized(), value);
@@ -179,7 +179,7 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
         _presenter.Open(commandManager);
 
         RebuildTree();
-        if (commandManager is SerializingCommandManager<T>) _textEditor.SetContent(GetSerialized(), Serializer);
+        _textEditor.SetContent(GetSerialized(), Serializer);
     }
 
     private bool _rebuildScheduled;
@@ -286,8 +286,14 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
     /// </summary>
     public void Undo()
     {
-        if (_textEditor.EnableUndo) _textEditor.Undo();
-        else CommandManager.Undo();
+        if (_textEditor.EnableUndo)
+        { // The text editor's undo stack only holds input that has not been applied yet
+            _textEditor.Undo();
+            return;
+        }
+
+        CommitPendingChanges();
+        if (CommandManager.UndoEnabled) CommandManager.Undo();
     }
 
     /// <summary>
@@ -295,8 +301,14 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
     /// </summary>
     public void Redo()
     {
-        if (_textEditor.EnableRedo) _textEditor.Redo();
-        else CommandManager.Redo();
+        if (_textEditor.EnableRedo)
+        {
+            _textEditor.Redo();
+            return;
+        }
+
+        CommitPendingChanges();
+        if (CommandManager.RedoEnabled) CommandManager.Redo();
     }
 
     /// <summary>
@@ -322,6 +334,23 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
     //--------------------//
 
     #region Add/remove
+    /// <summary>
+    /// Applies pending input and ensures the tree and selection reflect the result, so that the selected node is not stale.
+    /// </summary>
+    /// <remarks>Toolbar and menu items do not take the focus, so clicking them does not apply pending input by itself.</remarks>
+    private void CommitAndRebuild()
+    {
+        CommitPendingChanges();
+        if (_rebuildScheduled) RebuildOnce(null, EventArgs.Empty);
+    }
+
+    private void buttonAdd_DropDownOpening(object? sender, EventArgs e)
+    {
+        // Pending input may change the selected node's target (e.g., its type), which determines the candidates
+        CommitAndRebuild();
+        BuildAddDropDownMenu();
+    }
+
     private void BuildAddDropDownMenu()
     {
         ToolStripItem MenuItem(NodeCandidate? candidate)
@@ -342,6 +371,8 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
     /// </summary>
     public void Remove()
     {
+        CommitAndRebuild();
+
         if (SelectedNode == null || _treeView.SelectedNode == _treeView.Nodes[0]) return;
 
         var removeCommand = _presenter.GetRemoveCommand();
@@ -448,8 +479,7 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
 
     private void ShowContextMenu(System.Drawing.Point location)
     {
-        _textEditor.CommitPendingChanges();
-        if (_rebuildScheduled) RebuildOnce(null, EventArgs.Empty);
+        CommitAndRebuild();
 
         if (SelectedTarget is not {} target || GetContextMenu(target) is not {} menu) return;
         menu.Closed += (_, _) => BeginInvoke(menu.Dispose);
