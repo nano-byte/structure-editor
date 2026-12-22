@@ -77,6 +77,7 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
     {
         _buttonAdd.DropDownOpening += buttonAdd_DropDownOpening;
         _buttonRemove.Click += (_, _) => Remove();
+        _treeView.BeforeSelect += treeView_BeforeSelect;
         _treeView.AfterSelect += treeView_AfterSelect;
         _treeView.NodeMouseClick += treeView_NodeMouseClick;
         _treeView.KeyDown += treeView_KeyDown;
@@ -178,11 +179,13 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
 
         _presenter.Open(commandManager);
 
+        _selectionCleared = false;
         RebuildTree();
         _textEditor.SetContent(GetSerialized(), Serializer);
     }
 
     private bool _rebuildScheduled;
+    private bool _selectionCleared;
 
     private void RebuildOnNextIdle()
     {
@@ -234,7 +237,7 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
             => nodes.Select(TreeNode (node) =>
             {
                 var treeNode = new StructureTreeNode(node, GetTreeNodes(_presenter.GetNodes(node.Target)));
-                if (_presenter.ShouldSelect(node)) reselectNode = treeNode;
+                if (!_selectionCleared && _presenter.ShouldSelect(node)) reselectNode = treeNode;
                 if (node.Target != null)
                 {
                     if (expandedTargets.Contains(node.Target)) reexpandNodes.Add(treeNode);
@@ -246,7 +249,7 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
         var rootNodes = GetTreeNodes(_presenter.GetRootNodes());
 
         // The selected node may no longer exist, e.g., after an undo
-        if (reselectNode == null && _presenter.GetFallbackTarget() is {} fallbackTarget)
+        if (!_selectionCleared && reselectNode == null && _presenter.GetFallbackTarget() is {} fallbackTarget)
             nodesByTarget.TryGetValue(fallbackTarget, out reselectNode);
 
         _treeView.BeginUpdate();
@@ -254,7 +257,7 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
         _treeView.Nodes.AddRange(rootNodes);
         foreach (var treeNode in reexpandNodes) treeNode.Expand();
         // ReSharper disable once ConstantNullCoalescingCondition
-        _treeView.SelectedNode = reselectNode ?? _treeView.Nodes.Cast<TreeNode>().FirstOrDefault();
+        _treeView.SelectedNode = reselectNode ?? (_selectionCleared ? null : _treeView.Nodes.Cast<TreeNode>().FirstOrDefault());
         _treeView.SelectedNode?.Expand();
         _treeView.EndUpdate();
     }
@@ -387,7 +390,33 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
     /// <summary>
     /// The target object of the currently selected node; <c>null</c> if nothing is selected.
     /// </summary>
-    public object? SelectedTarget => SelectedNode?.Node.Target;
+    /// <exception cref="InvalidOperationException">The selected target cannot be changed while the text editor contains invalid input..</exception>
+    /// <exception cref="ArgumentException">The target is not part of the structure.</exception>
+    [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public object? SelectedTarget
+    {
+        get => SelectedNode?.Node.Target;
+        set
+        {
+            if (value == null) CommitPendingChanges();
+            else value = _presenter.TrackTarget(value, CommitPendingChanges);
+            if (_textEditor.HasError)
+                throw new InvalidOperationException("The selected target cannot be changed while the text editor contains invalid input.");
+
+            if (_rebuildScheduled) RebuildOnce(null, EventArgs.Empty);
+
+            var node = value == null ? null : FindTreeNode(value);
+            if (value != null && node == null)
+                throw new ArgumentException("The target is not part of the structure.", nameof(value));
+
+            _selectionCleared = node == null;
+            if (node != null)
+                for (TreeNode? ancestor = node; ancestor != null; ancestor = ancestor.Parent)
+                    ancestor.Expand();
+
+            SetSelectedNode(node);
+        }
+    }
 
     /// <summary>
     /// Raised when the selected node in the tree changes.
@@ -396,12 +425,58 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
 
     private StructureTreeNode? SelectedNode => _treeView.SelectedNode as StructureTreeNode;
 
+    private bool _suppressSelectionEvents;
+
+    private StructureTreeNode? FindTreeNode(object target)
+    {
+        StructureTreeNode? Search(TreeNodeCollection nodes)
+        {
+            foreach (TreeNode node in nodes)
+            {
+                if (node is StructureTreeNode structureNode && ReferenceEquals(structureNode.Node.Target, target)) return structureNode;
+                if (Search(node.Nodes) is {} child) return child;
+            }
+            return null;
+        }
+
+        return Search(_treeView.Nodes);
+    }
+
+    private void SetSelectedNode(StructureTreeNode? node)
+    {
+        if (SelectedNode == node) return;
+
+        _suppressSelectionEvents = true;
+        try
+        {
+            _treeView.SelectedNode = node;
+        }
+        finally
+        {
+            _suppressSelectionEvents = false;
+        }
+
+        UpdateSelection(node);
+    }
+
+    private void treeView_BeforeSelect(object? sender, TreeViewCancelEventArgs e)
+    {
+        // The native control selects the first node when it receives the focus without a selection, which would undo clearing the selection
+        if (_selectionCleared && e.Action == TreeViewAction.Unknown) e.Cancel = true;
+    }
+
     private void treeView_AfterSelect(object? sender, TreeViewEventArgs e)
     {
-        _presenter.Select(SelectedNode?.Node, out bool editorChanged, out bool textChanged);
+        if (!_suppressSelectionEvents) UpdateSelection(SelectedNode);
+    }
+
+    private void UpdateSelection(StructureTreeNode? node)
+    {
+        if (node != null) _selectionCleared = false;
+        _presenter.Select(node?.Node, out bool editorChanged, out bool textChanged);
 
         BuildAddDropDownMenu();
-        _buttonRemove.Enabled = _treeView.Nodes is [var node, ..] && e.Node != node && _presenter.GetRemoveCommand() != null;
+        _buttonRemove.Enabled = _treeView.Nodes is [var first, ..] && node != first && _presenter.GetRemoveCommand() != null;
 
         if (editorChanged) UpdateEditorControl();
         else _editorControl?.Refresh();
@@ -464,6 +539,7 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
         if (!_treeView.Focused && !_treeView.Focus()) return;
 
         // Select the node first, so that context menu actions apply to it
+        _selectionCleared = false;
         _treeView.SelectedNode = node;
         ShowContextMenu(e.Location);
     }

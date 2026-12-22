@@ -114,6 +114,55 @@ public class StructureEditorPresenterFacts
     }
 
     [Fact]
+    public void ClearingSelectionReplacesText()
+    {
+        Select(Root);
+
+        _presenter.Select(null, out bool editorChanged, out bool textChanged);
+        editorChanged.Should().BeTrue();
+        textChanged.Should().BeTrue(because: "the text of the previously selected node must not be left behind");
+        _presenter.GetSerialized().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void TracksTargetReplacedByTextChange()
+    {
+        var group = _addressBook.Groups[0];
+        var contact = group.Contacts[1];
+        Select(_presenter.GetNodes(Root.Target)[0]);
+        string text = _presenter.GetSerialized().Replace("Scientists", "Physicists");
+
+        object result = _presenter.TrackTarget(contact, () => _presenter.UpdateFromText(text));
+
+        result.Should().NotBeSameAs(contact);
+        result.Should().BeSameAs(_addressBook.Groups[0].Contacts[1]);
+    }
+
+    [Fact]
+    public void DoesNotTrackTargetIfSiblingsWereRemoved()
+    {
+        var group = _addressBook.Groups[0];
+        var contact = group.Contacts[0];
+        Select(_presenter.GetNodes(Root.Target)[0]);
+
+        _presenter.TrackTarget(contact, () => _presenter.UpdateFromText("<Group Name=\"Scientists\"><Contact FirstName=\"Albert\" LastName=\"Einstein\" /></Group>"))
+                  .Should().BeSameAs(contact, because: "the remaining contact is not necessarily the same one");
+    }
+
+    [Fact]
+    public void TrackTargetKeepsUnaffectedTarget()
+    {
+        var contact = _addressBook.Contacts[0];
+        Select(_presenter.GetNodes(Root.Target)[0]);
+        string text = _presenter.GetSerialized().Replace("Scientists", "Physicists");
+
+        _presenter.TrackTarget(contact, () => _presenter.UpdateFromText(text)).Should().BeSameAs(contact);
+
+        var unknown = new Contact();
+        _presenter.TrackTarget(unknown, () => {}).Should().BeSameAs(unknown);
+    }
+
+    [Fact]
     public void UpdateFromText()
     {
         Select(_presenter.GetNodes(Root.Target)[0]);

@@ -198,6 +198,9 @@ public class ValidatingTextEditor : UserControl
                 warning = message ?? exception?.GetMessageWithInner();
         }
 
+        // Reset before raising the event, since handlers may react to the text being applied (e.g., by selecting a different node). Set again if the text turns out to be invalid.
+        HasError = false;
+
         Log.Handler += HandleLogEntry;
         try
         {
@@ -207,7 +210,6 @@ public class ValidatingTextEditor : UserControl
         {
             Log.Handler -= HandleLogEntry;
         }
-        HasError = false;
 
         if (warning == null) SetStatus(Images.Info, "OK");
         else SetStatus(Images.Error, warning);

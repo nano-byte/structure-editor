@@ -164,16 +164,26 @@ public class ValidatingTextEditor : Panel, IPendingChanges
         }
 
         string text = TextEditor.Text;
+        string previousText = _appliedText;
+
+        // Set before raising the event, since handlers may react to the text being applied (e.g., by selecting a different node)
+        _appliedText = text;
+
         Log.Handler += HandleLogEntry;
         try
         {
             ContentChanged(text);
         }
+        catch
+        {
+            // Unless a handler has already replaced the content
+            if (ReferenceEquals(_appliedText, text)) _appliedText = previousText;
+            throw;
+        }
         finally
         {
             Log.Handler -= HandleLogEntry;
         }
-        _appliedText = text;
 
         if (warning == null) SetStatus("OK");
         else SetStatus(warning, isError: true);

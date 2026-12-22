@@ -170,34 +170,35 @@ public class StructureEditorPresenter<T>
     {
         SelectedNode = node;
         _selectedTarget = node?.Target;
-        _selectedPath = node == null ? null : FindPath(node);
+        _selectedPath = node == null ? null : FindPath(x => ReferenceEquals(x.Target, node.Target) && x.NodeType == node.NodeType);
 
         editorChanged = _selectedTarget != _editingTarget;
         _editingTarget = _selectedTarget;
 
-        textChanged = _selectedTarget != _serializedTarget;
+        // Without a selection there is nothing to compare, but text from a previous selection must not be left behind
+        textChanged = node == null || _selectedTarget != _serializedTarget;
         _serializedTarget = null;
     }
 
     /// <summary>
     /// The position of the selected node in the structure, from the root down to the node itself.
     /// </summary>
-    private List<(object? Target, string NodeType, int Index)>? _selectedPath;
+    private List<(object? Target, string NodeType, int Index, int SiblingCount)>? _selectedPath;
 
     /// <summary>
-    /// Determines the position of a node in the structure.
+    /// Determines the position of the first node in the structure matching a <paramref name="predicate"/>; <c>null</c> if there is none.
     /// </summary>
-    private List<(object? Target, string NodeType, int Index)>? FindPath(Node node)
+    private List<(object? Target, string NodeType, int Index, int SiblingCount)>? FindPath(Func<Node, bool> predicate)
     {
-        var path = new List<(object? Target, string NodeType, int Index)>();
+        var path = new List<(object? Target, string NodeType, int Index, int SiblingCount)>();
 
         bool Search(IReadOnlyList<Node> nodes)
         {
             for (int i = 0; i < nodes.Count; i++)
             {
                 var candidate = nodes[i];
-                path.Add((candidate.Target, candidate.NodeType, i));
-                if (ReferenceEquals(candidate.Target, node.Target) && candidate.NodeType == node.NodeType) return true;
+                path.Add((candidate.Target, candidate.NodeType, i, nodes.Count));
+                if (predicate(candidate)) return true;
                 if (candidate.Target != null && Search(GetNodes(candidate.Target))) return true;
                 path.RemoveAt(path.Count - 1);
             }
@@ -217,11 +218,43 @@ public class StructureEditorPresenter<T>
 
         object? result = null;
         var nodes = GetRootNodes();
-        foreach (var (target, nodeType, index) in _selectedPath)
+        foreach (var (target, nodeType, index, _) in _selectedPath)
         {
             var match = nodes.FirstOrDefault(x => x.Target != null && ReferenceEquals(x.Target, target))
                      ?? (index < nodes.Count && nodes[index].NodeType == nodeType ? nodes[index] : null);
             if (match?.Target == null) break;
+
+            result = match.Target;
+            nodes = GetNodes(match.Target);
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// Applies pending input and determines which object represents a specific node afterwards, since applying text replaces the edited object and everything below it.
+    /// </summary>
+    /// <param name="target">The <see cref="Node.Target"/> of the node before applying the input.</param>
+    /// <param name="applyInput">Callback that applies the pending input.</param>
+    /// <returns>The <paramref name="target"/> itself if it is still part of the structure or cannot be tracked; otherwise the <see cref="Node.Target"/> that replaced it at the same position.</returns>
+    public object TrackTarget(object target, Action applyInput)
+    {
+        if (target == null) throw new ArgumentNullException(nameof(target));
+        if (applyInput == null) throw new ArgumentNullException(nameof(applyInput));
+
+        bool IsTarget(Node node) => ReferenceEquals(node.Target, target);
+
+        var path = FindPath(IsTarget);
+        applyInput();
+        if (path == null || FindPath(IsTarget) != null) return target;
+
+        object result = target;
+        var nodes = GetRootNodes();
+        foreach (var (oldTarget, nodeType, index, siblingCount) in path)
+        {
+            // Positions are only comparable if no siblings were added or removed
+            var match = nodes.FirstOrDefault(x => x.Target != null && ReferenceEquals(x.Target, oldTarget))
+                     ?? (nodes.Count == siblingCount && nodes[index].NodeType == nodeType ? nodes[index] : null);
+            if (match?.Target == null) return target;
 
             result = match.Target;
             nodes = GetNodes(match.Target);

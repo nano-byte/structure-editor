@@ -161,6 +161,7 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
 
         _presenter.Open(commandManager);
 
+        _selectionCleared = false;
         RebuildTree();
         _textEditor.SetContent(_presenter.GetSerialized(), Serializer);
     }
@@ -193,6 +194,7 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
     private TreeGridItemCollection _treeItems = [];
 
     private bool _rebuildScheduled;
+    private bool _selectionCleared;
 
     /// <summary>
     /// Coalesces multiple change notifications into a single <see cref="RebuildTree"/>.
@@ -225,7 +227,7 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
             foreach (var node in nodes)
             {
                 var item = new TreeItem(node, parent) {Expanded = node.Target != null && expandedTargets.Contains(node.Target)};
-                if (_presenter.ShouldSelect(node)) reselectItem = item;
+                if (!_selectionCleared && _presenter.ShouldSelect(node)) reselectItem = item;
                 if (node.Target != null) itemsByTarget[node.Target] = item;
                 Add(item.Children, _presenter.GetNodes(node.Target), item);
                 collection.Add(item);
@@ -236,9 +238,9 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
         Add(items, _presenter.GetRootNodes(), parent: null);
 
         // The selected node may no longer exist, e.g., after an undo
-        if (reselectItem == null && _presenter.GetFallbackTarget() is {} fallbackTarget)
+        if (!_selectionCleared && reselectItem == null && _presenter.GetFallbackTarget() is {} fallbackTarget)
             itemsByTarget.TryGetValue(fallbackTarget, out reselectItem);
-        reselectItem ??= items.OfType<TreeItem>().FirstOrDefault();
+        if (!_selectionCleared) reselectItem ??= items.OfType<TreeItem>().FirstOrDefault();
 
         // Ensure the selected item is visible and shows its children
         for (var item = reselectItem; item != null; item = item.ParentItem)
@@ -391,7 +393,42 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
     /// <summary>
     /// The target object of the currently selected node; <c>null</c> if nothing is selected.
     /// </summary>
-    public object? SelectedTarget => _presenter.SelectedTarget;
+    /// <exception cref="InvalidOperationException">The selected target cannot be changed while the text editor contains invalid input..</exception>
+    /// <exception cref="ArgumentException">The target is not part of the structure.</exception>
+    public object? SelectedTarget
+    {
+        get => _presenter.SelectedTarget;
+        set
+        {
+            if (value == null) CommitPendingChanges();
+            else value = _presenter.TrackTarget(value, CommitPendingChanges);
+            if (_textEditor.HasUnappliedChanges)
+                throw new InvalidOperationException("The selected target cannot be changed while the text editor contains unapplied input.");
+
+            if (_rebuildScheduled)
+            {
+                _rebuildScheduled = false;
+                RebuildTree();
+            }
+
+            var item = value == null ? null : FindTreeItem(value);
+            if (value != null && item == null)
+                throw new ArgumentException("The target is not part of the structure.", nameof(value));
+
+            _selectionCleared = item == null;
+            if (item != null)
+                for (var ancestor = item.ParentItem; ancestor != null; ancestor = ancestor.ParentItem)
+                    ancestor.Expanded = true;
+
+            if (_selectedItem == item)
+            {
+                if (!ReferenceEquals(_treeView.SelectedItem, item)) SetTreeSelection(item);
+                return;
+            }
+
+            SelectItem(item);
+        }
+    }
 
     /// <summary>
     /// Raised when the selected node in the tree changes.
@@ -404,13 +441,28 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
     /// <summary>Suppresses reacting to selection changes in the <see cref="_treeView"/> while it is modified programmatically.</summary>
     private bool _suppressSelectionEvents;
 
+    private TreeItem? FindTreeItem(object target)
+    {
+        TreeItem? Search(TreeGridItemCollection items)
+        {
+            foreach (var item in items.OfType<TreeItem>())
+            {
+                if (ReferenceEquals(item.Node.Target, target)) return item;
+                if (Search(item.Children) is {} child) return child;
+            }
+            return null;
+        }
+
+        return Search(_treeItems);
+    }
+
     /// <summary>
     /// Selects an item in the <see cref="_treeView"/> and updates the editor controls accordingly.
     /// </summary>
     private void SelectItem(TreeItem? item)
     {
         SetTreeSelection(item);
-        OnSelected(item);
+        if (_selectedItem != item) OnSelected(item);
 
         // Some platforms only apply the selection once they have finished loading new tree content
         if (item != null && !ReferenceEquals(_treeView.SelectedItem, item))
@@ -510,6 +562,7 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
     private void OnSelected(TreeItem? item)
     {
         _selectedItem = item;
+        if (item != null) _selectionCleared = false;
         _presenter.Select(item?.Node, out bool editorChanged, out bool textChanged);
 
         _buttonAdd.Enabled = _presenter.GetCandidates().Count != 0;
