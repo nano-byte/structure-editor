@@ -42,7 +42,7 @@ public class ValidatingTextEditor : UserControl
     private IStructureSerializer? _serializer;
 
     /// <summary>Indicates that the current text was found to be invalid and could therefore not be applied.</summary>
-    private bool _hasError;
+    internal bool HasError { get; private set; }
 
     public ValidatingTextEditor()
     {
@@ -114,7 +114,7 @@ public class ValidatingTextEditor : UserControl
         TextEditor.Dispose();
         TextEditor = textEditor;
 
-        _hasError = false;
+        HasError = false;
         SetStatus(Images.Info, "OK");
     }
     #endregion
@@ -146,7 +146,7 @@ public class ValidatingTextEditor : UserControl
                 e.Cancel = true;
             }
         }
-        else if (_hasError)
+        else if (HasError)
         { // Keep the invalid text from being discarded, e.g., by selecting a different node
             e.Cancel = true;
         }
@@ -207,7 +207,7 @@ public class ValidatingTextEditor : UserControl
         {
             Log.Handler -= HandleLogEntry;
         }
-        _hasError = false;
+        HasError = false;
 
         if (warning == null) SetStatus(Images.Info, "OK");
         else SetStatus(Images.Error, warning);
@@ -215,7 +215,7 @@ public class ValidatingTextEditor : UserControl
 
     private void HandleError(Exception ex)
     {
-        _hasError = true;
+        HasError = true;
 
         if (_serializer != null && _serializer.TryGetErrorLocation(ex, out int line, out int column, out string message))
         {
