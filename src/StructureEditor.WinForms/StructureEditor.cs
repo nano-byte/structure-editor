@@ -70,7 +70,8 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
 
     private readonly ValidatingTextEditor _textEditor = new()
     {
-        Dock = DockStyle.Fill
+        Dock = DockStyle.Fill,
+        Enabled = false // Text can only be applied to a selected node
     };
 
     private void SetupControls()
@@ -482,6 +483,7 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
         else _editorControl?.Refresh();
 
         if (textChanged) _textEditor.SetContent(GetSerialized(), Serializer);
+        _textEditor.Enabled = node != null;
 
         SelectionChanged?.Invoke();
     }

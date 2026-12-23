@@ -30,7 +30,7 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
         _presenter = new(factory);
         _presenter.StructureChanged += RebuildLater;
 
-        _textEditor = new(TextEditorFactory.Default());
+        _textEditor = new(TextEditorFactory.Default()) {Enabled = false}; // Text can only be applied to a selected node
         SetupControls();
     }
 
@@ -572,6 +572,7 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
         else (_editorPanel.Content as INodeEditor)?.Refresh();
 
         if (textChanged) _textEditor.SetContent(_presenter.GetSerialized(), Serializer);
+        _textEditor.Enabled = item != null;
 
         SelectionChanged?.Invoke(this, EventArgs.Empty);
     }
