@@ -401,7 +401,7 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
         {
             if (value == null) CommitPendingChanges();
             else value = _presenter.TrackTarget(value, CommitPendingChanges);
-            if (_textEditor.HasError)
+            if (_textEditor.HasUnappliedChanges)
                 throw new InvalidOperationException("The selected target cannot be changed while the text editor contains invalid input.");
 
             if (_rebuildScheduled) RebuildOnce(null, EventArgs.Empty);

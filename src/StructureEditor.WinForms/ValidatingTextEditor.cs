@@ -42,7 +42,13 @@ public class ValidatingTextEditor : UserControl
     private IStructureSerializer? _serializer;
 
     /// <summary>Indicates that the current text was found to be invalid and could therefore not be applied.</summary>
-    internal bool HasError { get; private set; }
+    private bool HasError { get; set; }
+
+    /// <summary>
+    /// Indicates whether the text has been changed by the user without being successfully passed to <see cref="ContentChanged"/> yet, e.g., because it is still pending or invalid.
+    /// </summary>
+    [Browsable(false)]
+    public bool HasUnappliedChanges => _timer.Enabled || HasError;
 
     public ValidatingTextEditor()
     {
