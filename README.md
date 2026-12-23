@@ -89,11 +89,11 @@ editor.Open(CommandManager<AddressBook>.Load(path));
 
 Use the `Save()` method on the `CommandManager` property to save the editor's content as an XML file:
 ```csharp
-editor.CommitPendingChanges(); // Eto.Forms only
+editor.CommitPendingChanges();
 editor.CommandManager.Save(path);
 ```
 
-With Eto.Forms, input in a control that still has the focus may not have been applied yet. Call `CommitPendingChanges()` before saving to make sure the latest input is included.
+Input in a control that still has the focus may not have been applied yet. Call `CommitPendingChanges()` before saving to make sure the latest input is included.
 
 ### Serialization formats
 

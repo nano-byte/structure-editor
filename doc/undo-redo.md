@@ -26,14 +26,14 @@ After `Save()`, `CommandManager.UndoEnabled` becomes `false` and `Path` is updat
 ```csharp
 public bool Save()
 {
-    CommitPendingChanges(); // Eto.Forms only
+    CommitPendingChanges();
     if (string.IsNullOrEmpty(CommandManager.Path)) return SaveAs();
     CommandManager.Save(CommandManager.Path);
     return true;
 }
 ```
 
-With Eto.Forms, input in a control that still has the focus may not have been applied yet. Call `CommitPendingChanges()` before reading or saving `CommandManager.Target` to make sure the latest input is included.
+Input in a control that still has the focus may not have been applied yet. Call `CommitPendingChanges()` before reading or saving `CommandManager.Target` to make sure the latest input is included.
 
 ## Wiring undo/redo into your UI
 
@@ -70,7 +70,7 @@ Check `CommandManager.UndoEnabled` to detect pending changes:
 ```csharp
 public bool Closing()
 {
-    CommitPendingChanges(); // Eto.Forms only
+    CommitPendingChanges();
     if (!CommandManager.UndoEnabled) return true;
 
     return Msg.YesNoCancel(this, "Save changes?", MsgSeverity.Warn) switch
