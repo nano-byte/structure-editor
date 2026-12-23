@@ -2,10 +2,13 @@
 // Licensed under the MIT License
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using Eto.Forms;
 using NanoByte.Common;
 using NanoByte.Common.EtoControls;
+using NanoByte.Common.Net;
 using NanoByte.Common.Undo;
 using ICommandExecutor = NanoByte.Common.Undo.ICommandExecutor;
 
@@ -18,7 +21,7 @@ namespace NanoByte.StructureEditor.EtoForms;
 /// Use the <c>Bind()</c> methods to connect controls to properties of the <see cref="Target"/> and then place them in a layout assigned to <see cref="Panel.Content"/>.
 /// </remarks>
 /// <typeparam name="T">The type of element to edit.</typeparam>
-public abstract class NodeEditorBase<T> : Panel, INodeEditor<T>, IPendingChanges
+public abstract class NodeEditorBase<T> : Panel, INodeEditor<T>, IPendingChanges, IInputValidation
     where T : class
 {
     /// <inheritdoc/>
@@ -90,6 +93,11 @@ public abstract class NodeEditorBase<T> : Panel, INodeEditor<T>, IPendingChanges
     {
         if (Target != null && !_refreshing) OnCommitPendingChanges?.Invoke();
     }
+
+    private readonly List<IInputValidation> _inputValidations = [];
+
+    /// <inheritdoc/>
+    public virtual bool HasInvalidInput => Target != null && _inputValidations.Any(x => x.HasInvalidInput);
 
     /// <summary>
     /// Sets a new value through the Undo system, if available.
@@ -189,8 +197,19 @@ public abstract class NodeEditorBase<T> : Panel, INodeEditor<T>, IPendingChanges
             if (e.Key == Keys.Enter) CommitPendingChanges();
         };
 
+        _inputValidations.Add(new UriValidation(control, pointer));
+
         OnRefresh += () => control.Uri = pointer.Value;
         return control;
+    }
+
+    /// <summary>
+    /// Reports invalid user input in a <see cref="UriTextBox"/> bound to a property.
+    /// </summary>
+    private sealed class UriValidation(UriTextBox control, PropertyPointer<Uri?> pointer) : IInputValidation
+    {
+        // The property may already hold a value the control considers invalid, which is not user input
+        public bool HasInvalidInput => !control.IsValid && control.Text != (pointer.Value?.ToStringRfc() ?? "");
     }
 
     /// <summary>
@@ -228,6 +247,7 @@ public abstract class NodeEditorBase<T> : Panel, INodeEditor<T>, IPendingChanges
         CommandExecutorChanged += () => control.CommandExecutor = CommandExecutor;
         OnRefresh += control.Refresh;
         if (control is IPendingChanges pendingChanges) OnCommitPendingChanges += pendingChanges.CommitPendingChanges;
+        if (control is IInputValidation validation) _inputValidations.Add(validation);
         return control;
     }
 }

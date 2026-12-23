@@ -319,7 +319,7 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
     /// Applies any user input in the node editor or text editor that has not been applied yet (e.g., because the control still has focus).
     /// </summary>
     /// <remarks>Call this before reading or saving the <see cref="CommandManager"/>'s target.</remarks>
-    /// <returns><c>true</c> if all input was applied; <c>false</c> if the text editor contains invalid text, which saving would silently omit.</returns>
+    /// <returns><c>true</c> if all input was applied; <c>false</c> if one of the controls contains invalid input that cannot be applied.</returns>
     public bool TryCommitPendingChanges()
     {
         if (_editorPanel.ContainsFocus)
@@ -333,7 +333,7 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
         }
 
         _textEditor.CommitPendingChanges();
-        return !_textEditor.HasUnappliedChanges;
+        return !_textEditor.HasUnappliedChanges && _editorControl is not IInputValidation {HasInvalidInput: true};
     }
     #endregion
 

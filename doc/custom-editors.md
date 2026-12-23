@@ -90,6 +90,12 @@ Text input is applied when the control loses focus, when Enter is pressed in a s
 
 Each binding writes through <xref:NanoByte.Common.Undo.ICommandExecutor> when present, so every change becomes an undoable command. If no executor is attached, the pointer is set directly.
 
+## Invalid input
+
+`NodeEditorBase<T>` implements <xref:NanoByte.StructureEditor.IInputValidation>. Its `HasInvalidInput` property covers `UriTextBox`es and nested editors connected via `Bind()`. While it is `true`, `TryCommitPendingChanges()` returns `false`, so that saving does not silently omit the input.
+
+Override `HasInvalidInput` if your editor contains other controls that can refuse to apply their input.
+
 ## Plugging the editor in
 
 Pass an instance to the relevant fluent-API method instead of relying on the default node editor:

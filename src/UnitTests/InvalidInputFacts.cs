@@ -1,0 +1,88 @@
+// Copyright Bastian Eicher
+// Licensed under the MIT License
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.ExceptionServices;
+using System.Threading;
+using System.Windows.Forms;
+using AwesomeAssertions;
+using NanoByte.Common;
+using NanoByte.Common.Controls;
+using NanoByte.Common.Undo;
+using NanoByte.StructureEditor.WinForms;
+using Xunit;
+
+namespace NanoByte.StructureEditor;
+
+public class InvalidInputFacts
+{
+    public class Link
+    {
+        [System.Xml.Serialization.XmlIgnore]
+        public Uri? Href { get; set; }
+    }
+
+    private class LinkEditor : NodeEditorBase<Link>
+    {
+        public LinkEditor() => Bind(new UriTextBox(), PropertyPointer.ForNullable(() => Target!.Href));
+    }
+
+    private class NestedLinkEditor : NodeEditorBase<Link>
+    {
+        public NestedLinkEditor() => Bind(new LinkEditor(), () => Target!);
+    }
+
+    [Fact]
+    public void InvalidUriIsReported() => Run<LinkEditor>(new Link(), (editor, textBox) =>
+    {
+        editor.TryCommitPendingChanges().Should().BeTrue();
+        textBox.Text = "not a uri";
+        editor.TryCommitPendingChanges().Should().BeFalse();
+        textBox.Text = "";
+        editor.TryCommitPendingChanges().Should().BeTrue();
+    });
+
+    [Fact]
+    public void InvalidUriInNestedEditorIsReported() => Run<NestedLinkEditor>(new Link(), (editor, textBox) =>
+    {
+        textBox.Text = "not a uri";
+        editor.TryCommitPendingChanges().Should().BeFalse();
+    });
+
+    [Fact]
+    public void ExistingValueIsNotReported() => Run<LinkEditor>(new Link {Href = new("relative", UriKind.Relative)}, (editor, textBox) =>
+    {
+        textBox.IsValid.Should().BeFalse();
+        editor.TryCommitPendingChanges().Should().BeTrue();
+    });
+
+    private static void Run<TEditor>(Link link, Action<StructureEditor<Link>, UriTextBox> test)
+        where TEditor : INodeEditor<Link>, new()
+    {
+        Exception? exception = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                using var editor = new StructureEditor<Link>();
+                editor.DescribeRoot<TEditor>("Link");
+                editor.Open(CommandManager.For(link));
+                _ = GetControls(editor).OfType<TreeView>().Single().Handle; // Selection events require a handle
+                test(editor, GetControls(editor).OfType<UriTextBox>().Single());
+            }
+            catch (Exception ex)
+            {
+                exception = ex;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        if (exception != null) ExceptionDispatchInfo.Capture(exception).Throw();
+    }
+
+    private static IEnumerable<Control> GetControls(Control parent)
+        => parent.Controls.Cast<Control>().SelectMany(x => GetControls(x).Prepend(x));
+}
