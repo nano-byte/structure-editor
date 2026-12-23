@@ -16,7 +16,7 @@
 
   <!-- Dependencies -->
   <ItemGroup>
-    <PackageReference Include="NanoByte.Common" Version="3.8.2" />
+    <PackageReference Include="NanoByte.Common" Version="3.8.3" />
   </ItemGroup>
 
 </Project>
