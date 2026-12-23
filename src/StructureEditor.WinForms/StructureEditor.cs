@@ -296,7 +296,7 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
             return;
         }
 
-        CommitPendingChanges();
+        TryCommitPendingChanges();
         if (CommandManager.UndoEnabled) CommandManager.Undo();
     }
 
@@ -311,7 +311,7 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
             return;
         }
 
-        CommitPendingChanges();
+        TryCommitPendingChanges();
         if (CommandManager.RedoEnabled) CommandManager.Redo();
     }
 
@@ -319,7 +319,8 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
     /// Applies any user input in the node editor or text editor that has not been applied yet (e.g., because the control still has focus).
     /// </summary>
     /// <remarks>Call this before reading or saving the <see cref="CommandManager"/>'s target.</remarks>
-    public void CommitPendingChanges()
+    /// <returns><c>true</c> if all input was applied; <c>false</c> if the text editor contains invalid text, which saving would silently omit.</returns>
+    public bool TryCommitPendingChanges()
     {
         if (_editorPanel.ContainsFocus)
         { // Controls (e.g., text boxes bound via validation or the PropertyGrid) apply their input when they lose focus, so move the focus away temporarily
@@ -332,6 +333,7 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
         }
 
         _textEditor.CommitPendingChanges();
+        return !_textEditor.HasUnappliedChanges;
     }
     #endregion
 
@@ -344,7 +346,7 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
     /// <remarks>Toolbar and menu items do not take the focus, so clicking them does not apply pending input by itself.</remarks>
     private void CommitAndRebuild()
     {
-        CommitPendingChanges();
+        TryCommitPendingChanges();
         if (_rebuildScheduled) RebuildOnce(null, EventArgs.Empty);
     }
 
@@ -399,8 +401,8 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
         get => SelectedNode?.Node.Target;
         set
         {
-            if (value == null) CommitPendingChanges();
-            else value = _presenter.TrackTarget(value, CommitPendingChanges);
+            if (value == null) TryCommitPendingChanges();
+            else value = _presenter.TrackTarget(value, () => TryCommitPendingChanges());
             if (_textEditor.HasUnappliedChanges)
                 throw new InvalidOperationException("The selected target cannot be changed while the text editor contains invalid input.");
 

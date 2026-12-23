@@ -96,11 +96,11 @@ editor.Open(CommandManager<AddressBook>.Load(path));
 
 Use the [Save()](xref:NanoByte.Common.Undo.ICommandManager`1#NanoByte_Common_Undo_ICommandManager_1_Save_System_String_) method on the `CommandManager` property to save the editor's content as an XML file:
 ```csharp
-editor.CommitPendingChanges();
-editor.CommandManager.Save(path);
+if (editor.TryCommitPendingChanges())
+    editor.CommandManager.Save(path);
 ```
 
-Input in a control that still has the focus may not have been applied yet. Call `CommitPendingChanges()` before saving to make sure the latest input is included.
+Input in a control that still has the focus may not have been applied yet. Call `TryCommitPendingChanges()` before saving to make sure the latest input is included. It returns `false` if there is invalid input that cannot be applied.
 
 See [Undo, redo and persistence](undo-redo.md) for details.
 

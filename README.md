@@ -89,11 +89,11 @@ editor.Open(CommandManager<AddressBook>.Load(path));
 
 Use the `Save()` method on the `CommandManager` property to save the editor's content as an XML file:
 ```csharp
-editor.CommitPendingChanges();
-editor.CommandManager.Save(path);
+if (editor.TryCommitPendingChanges())
+    editor.CommandManager.Save(path);
 ```
 
-Input in a control that still has the focus may not have been applied yet. Call `CommitPendingChanges()` before saving to make sure the latest input is included.
+Input in a control that still has the focus may not have been applied yet. Call `TryCommitPendingChanges()` before saving to make sure the latest input is included. It returns `false` if there is invalid input that cannot be applied.
 
 ### Serialization formats
 

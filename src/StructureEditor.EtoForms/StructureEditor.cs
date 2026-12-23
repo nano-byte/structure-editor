@@ -312,7 +312,7 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
             return;
         }
 
-        CommitPendingChanges();
+        TryCommitPendingChanges();
         if (CommandManager.UndoEnabled) CommandManager.Undo();
     }
 
@@ -321,7 +321,7 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
     /// </summary>
     public void Redo()
     {
-        CommitPendingChanges();
+        TryCommitPendingChanges();
         if (CommandManager.RedoEnabled) CommandManager.Redo();
     }
 
@@ -329,11 +329,16 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
     /// Applies any user input in the node editor or text editor that has not been applied yet (e.g., because the control still has focus).
     /// </summary>
     /// <remarks>Call this before reading or saving the <see cref="CommandManager"/>'s target.</remarks>
-    public void CommitPendingChanges()
+    /// <returns><c>true</c> if all input was applied; <c>false</c> if the text editor contains invalid text, which saving would silently omit.</returns>
+    public bool TryCommitPendingChanges()
     {
         (_editorPanel.Content as IPendingChanges)?.CommitPendingChanges();
         _textEditor.CommitPendingChanges();
+        return !_textEditor.HasUnappliedChanges;
     }
+
+    /// <inheritdoc/>
+    void IPendingChanges.CommitPendingChanges() => TryCommitPendingChanges();
     #endregion
 
     //--------------------//
@@ -344,7 +349,7 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
     /// </summary>
     private void CommitAndRebuild()
     {
-        CommitPendingChanges();
+        TryCommitPendingChanges();
 
         if (_rebuildScheduled)
         {
@@ -400,8 +405,8 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
         get => _presenter.SelectedTarget;
         set
         {
-            if (value == null) CommitPendingChanges();
-            else value = _presenter.TrackTarget(value, CommitPendingChanges);
+            if (value == null) TryCommitPendingChanges();
+            else value = _presenter.TrackTarget(value, () => TryCommitPendingChanges());
             if (_textEditor.HasUnappliedChanges)
                 throw new InvalidOperationException("The selected target cannot be changed while the text editor contains unapplied input.");
 
@@ -523,7 +528,7 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
     private void OnUserSelected(TreeItem item)
     {
         // Apply input for the previously selected node before its editor is replaced
-        CommitPendingChanges();
+        TryCommitPendingChanges();
 
         if (_textEditor.HasUnappliedChanges)
         { // The text is invalid, so keep its node selected to allow the user to correct it (or to undo)

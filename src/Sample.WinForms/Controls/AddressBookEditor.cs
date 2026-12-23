@@ -69,8 +69,7 @@ public class AddressBookEditor : StructureEditor<AddressBook>
 
     public bool Save()
     {
-        // Apply input from controls that still have the focus
-        CommitPendingChanges();
+        if (!CommitOrWarn()) return false;
 
         if (string.IsNullOrEmpty(CommandManager.Path))
             return SaveAs();
@@ -83,7 +82,7 @@ public class AddressBookEditor : StructureEditor<AddressBook>
 
     public bool SaveAs()
     {
-        CommitPendingChanges();
+        if (!CommitOrWarn()) return false;
 
         using var dialog = new SaveFileDialog {Filter = FileFilter};
         if (dialog.ShowDialog(this) == DialogResult.OK)
@@ -98,10 +97,20 @@ public class AddressBookEditor : StructureEditor<AddressBook>
         else return false;
     }
 
+    /// <summary>
+    /// Applies input from controls that still have the focus. Informs the user if there is invalid input.
+    /// </summary>
+    private bool CommitOrWarn()
+    {
+        if (TryCommitPendingChanges()) return true;
+
+        Msg.Inform(this, "Some input is invalid. Please correct it before saving.", MsgSeverity.Warn);
+        return false;
+    }
+
     public bool Closing()
     {
-        CommitPendingChanges();
-        if (!CommandManager.UndoEnabled) return true;
+        if (TryCommitPendingChanges() && !CommandManager.UndoEnabled) return true;
 
         return Msg.YesNoCancel(this, "Save changes?", MsgSeverity.Warn) switch
         {

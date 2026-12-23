@@ -26,14 +26,19 @@ After `Save()`, `CommandManager.UndoEnabled` becomes `false` and `Path` is updat
 ```csharp
 public bool Save()
 {
-    CommitPendingChanges();
+    if (!TryCommitPendingChanges())
+    {
+        Msg.Inform(this, "Some input is invalid. Please correct it before saving.", MsgSeverity.Warn);
+        return false;
+    }
+
     if (string.IsNullOrEmpty(CommandManager.Path)) return SaveAs();
     CommandManager.Save(CommandManager.Path);
     return true;
 }
 ```
 
-Input in a control that still has the focus may not have been applied yet. Call `CommitPendingChanges()` before reading or saving `CommandManager.Target` to make sure the latest input is included.
+Input in a control that still has the focus may not have been applied yet. Call `TryCommitPendingChanges()` before reading or saving `CommandManager.Target` to make sure the latest input is included.
 
 ## Wiring undo/redo into your UI
 
@@ -65,13 +70,12 @@ item.Click += (_, _) => editor.Undo();
 
 ## Confirming unsaved changes on close
 
-Check `CommandManager.UndoEnabled` to detect pending changes:
+Call `TryCommitPendingChanges()` to apply pending input and detect invalid input, then check `CommandManager.UndoEnabled` to detect unsaved changes:
 
 ```csharp
 public bool Closing()
 {
-    CommitPendingChanges();
-    if (!CommandManager.UndoEnabled) return true;
+    if (TryCommitPendingChanges() && !CommandManager.UndoEnabled) return true;
 
     return Msg.YesNoCancel(this, "Save changes?", MsgSeverity.Warn) switch
     {
