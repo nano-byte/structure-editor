@@ -18,109 +18,47 @@ This allows you to create an IDE-like experience for your users when editing com
 
 The library is available for two GUI toolkits. Both share the same API for describing your data structure, storage and undo/redo. Add a reference to the NuGet package matching your application:
 
-|                     | [NanoByte.StructureEditor.WinForms](https://www.nuget.org/packages/NanoByte.StructureEditor.WinForms/) | [NanoByte.StructureEditor.EtoForms](https://www.nuget.org/packages/NanoByte.StructureEditor.EtoForms/) |
-| ------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| GUI toolkit         | Windows Forms                                                                                          | [Eto.Forms](https://github.com/picoe/Eto)                                                              |
-| Platforms           | Windows                                                                                                | Windows, Linux, macOS                                                                                  |
-| Frameworks          | .NET Framework 4.5+, .NET 10.0+                                                                        | .NET Framework 4.7.2+, .NET 10.0+                                                                      |
-| Default node editor | `PropertyGridNodeEditor<T>`                                                                            | `PropertyEditorNodeEditor<T>`                                                                          |
-| Text editor         | [ICSharpCode.TextEditor](https://github.com/nano-byte/ICSharpCode.TextEditor) with syntax highlighting | Plain monospaced text box, replaceable via `TextEditorFactory.Default`                                 |
-| Sample              | [`src/Sample.WinForms`](src/Sample.WinForms)                                                           | [`src/Sample.EtoForms`](src/Sample.EtoForms)                                                           |
+| NuGet package                                                                                          | GUI toolkit                               | Platforms             | Frameworks                        |
+| ------------------------------------------------------------------------------------------------------ | ----------------------------------------- | --------------------- | --------------------------------- |
+| [NanoByte.StructureEditor.WinForms](https://www.nuget.org/packages/NanoByte.StructureEditor.WinForms/) | Windows Forms                             | Windows               | .NET Framework 4.5+, .NET 10.0+   |
+| [NanoByte.StructureEditor.EtoForms](https://www.nuget.org/packages/NanoByte.StructureEditor.EtoForms/) | [Eto.Forms](https://github.com/picoe/Eto) | Windows, Linux, macOS | .NET Framework 4.7.2+, .NET 10.0+ |
 
 An Eto.Forms application additionally needs an `Eto.Platform.*` package for each platform it runs on (e.g., `Eto.Platform.Windows`, `Eto.Platform.Gtk`, `Eto.Platform.Mac64`).
 
-The code snippets below work with both packages unless noted otherwise. Import the namespace matching your package (`NanoByte.StructureEditor.WinForms` or `NanoByte.StructureEditor.EtoForms`).
-
-### Initialization
-
-Create an instance of `StructureEditor<T>` and add it to your Form.
-
-WinForms:
-```csharp
-var editor = new StructureEditor<MyData>();
-Controls.Add(editor);
-```
-
-Eto.Forms:
-```csharp
-var editor = new StructureEditor<MyData>();
-form.Content = editor;
-```
-
-Alternatively, you may want to derive your own class from `StructureEditor<T>`. This lets you keep the description of your data structure in one place and, with WinForms, use the graphical designer in Visual Studio (which does not support generic types) to place the editor on your Form.
-```csharp
-public class MyDataEditor : StructureEditor<MyData>
-{}
-```
-
-You need to "describe" your data structure to the editor. You can do this directly after instantiating the editor or in the constructor of your derived class.
-- Call `DescribeRoot()` and then use the fluent API provided as a return value to describe the properties on your main data type.
-- Call `Describe<TContainer>()` to describe the properties on a data type `TContainer` exposed by another property. You can use multiple calls with different type parameters to describe arbitrarily deep hierarchies.  
-
-The fluent API provides the following methods:
-- `.AddProperty()` describes a property.
-- `.AddRequiredProperty()` describes a property that cannot be set to `null`.
-- `.AddPolymorphicProperty()` describes a polymorphic property. After calling it you chain `.AddElement()` calls for each specific type the property can hold.
-- `.AddRequiredPolymorphicProperty()` describes a polymorphic property that cannot be set to `null`.
-- `.AddList()` describes a list.
-- `.AddPolymorphicList()` describes a polymorphic list. After calling it you need to chain `.AddElement()` calls for each specific type of element the list can hold.
-
-There are numerous overloads for each of these methods, e.g., allowing you to specify a custom editor control for a data type or to keep the auto-generated one.
+Create an editor, describe your data structure and then load and save files:
 
 ```csharp
+var editor = new StructureEditor<AddressBook>();
+Controls.Add(editor); // with Eto.Forms: form.Content = editor;
+
+// Describe the data structure
 editor.DescribeRoot("Address Book")
       .AddList("Group", x => x.Groups);
-editor.Describe<IContactContainer>()
+editor.Describe<Group>()
       .AddList("Contact", x => x.Contacts);
 editor.Describe<Contact>()
-      .AddRequiredProperty("Home Address", x => PropertyPointer.For(() => x.HomeAddress))
-      .AddProperty("Work Address", x => PropertyPointer.ForNullable(() => x.WorkAddress))
-      .AddPolymorphicList(x => x.PhoneNumbers)
-      .AddElement("Landline Number", () => new LandlineNumber())
-      .AddElement("Mobile Number", () => new MobileNumber());
-```
+      .AddProperty("Work Address", x => PropertyPointer.ForNullable(() => x.WorkAddress));
 
-### Storage
-
-Use the `Open()` method to load an XML file into the editor:
-```csharp
+// Load an XML file
 editor.Open(CommandManager<AddressBook>.Load(path));
-```
 
-Use the `Save()` method on the `CommandManager` property to save the editor's content as an XML file:
-```csharp
+// Save the XML file, unless there is invalid input
 if (editor.TryCommitPendingChanges())
     editor.CommandManager.Save(path);
 ```
 
-Input in a control that still has the focus may not have been applied yet. Call `TryCommitPendingChanges()` before saving to make sure the latest input is included. It returns `false` if there is invalid input that cannot be applied.
+Data is serialized as XML by default. To use JSON instead, add a reference to one of these NuGet packages:
 
-### Serialization formats
+| NuGet package                                                                                                      | JSON library     | Frameworks                        |
+| ------------------------------------------------------------------------------------------------------------------ | ---------------- | --------------------------------- |
+| [NanoByte.StructureEditor.Json](https://www.nuget.org/packages/NanoByte.StructureEditor.Json/)                     | System.Text.Json | .NET Framework 4.7.2+, .NET 10.0+ |
+| [NanoByte.StructureEditor.NewtonsoftJson](https://www.nuget.org/packages/NanoByte.StructureEditor.NewtonsoftJson/) | Newtonsoft.Json  | .NET Framework 4.5+, .NET 10.0+   |
 
-The text editor uses XML by default. To use JSON (System.Text.Json) instead, add a reference to the [NanoByte.StructureEditor.Json](https://www.nuget.org/packages/NanoByte.StructureEditor.Json/) NuGet package and set the `Serializer` property:
-```csharp
-editor.Serializer = JsonStructureSerializer.Instance;
-```
-
-To load and save files in the same format, use `SerializingCommandManager<T>`. Passing one to `Open()` also sets the editor's `Serializer`:
-```csharp
-editor.Open(SerializingCommandManager<AddressBook>.Load(path, JsonStructureSerializer.Instance));
-editor.CommandManager.Save(path);
-```
-
-For Newtonsoft.Json), add a reference to the [NanoByte.StructureEditor.NewtonsoftJson](https://www.nuget.org/packages/NanoByte.StructureEditor.NewtonsoftJson/) instead and use `NewtonsoftJsonStructureSerializer`.
-
-Polymorphic lists and properties need extra attributes or settings to round-trip through JSON. See [Serialization formats](https://structure-editor.nano-byte.net/serialization-formats.html) for details.
-
-### Samples
-
-Take a look at the sample projects for a more complete setup, including custom node editors and undo/redo functionality. Both use the same data model from [`src/Sample`](src/Sample):
-- [`src/Sample.WinForms`](src/Sample.WinForms)
-- [`src/Sample.EtoForms`](src/Sample.EtoForms)
+For more complete setups, take a look at the [WinForms sample](https://github.com/nano-byte/structure-editor/tree/master/src/Sample.WinForms) and the [Eto.Forms sample](https://github.com/nano-byte/structure-editor/tree/master/src/Sample.EtoForms).
 
 ## Building
 
-The source code is in [`src/`](src/), config for building the API documentation is in [`doc/`](doc/) and generated build artifacts are placed in `artifacts/`. The source code does not contain version numbers. Instead the version is determined during CI using [GitVersion](https://gitversion.net/).
+The source code is in [`src/`](https://github.com/nano-byte/structure-editor/tree/master/src), config for building the API documentation is in [`doc/`](https://github.com/nano-byte/structure-editor/tree/master/doc) and generated build artifacts are placed in `artifacts/`. The source code does not contain version numbers. Instead the version is determined during CI using [GitVersion](https://gitversion.net/).
 
 To build install [Visual Studio 2026 v18.12 or newer](https://www.visualstudio.com/downloads/) and run `.\build.ps1`.  
 On Linux and macOS you can run `./build.sh` to compile the solution with the .NET SDK. This skips the .NET Framework targets that require Visual Studio, the unit tests (which depend on WinForms) and the documentation.

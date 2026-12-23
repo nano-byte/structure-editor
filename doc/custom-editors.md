@@ -84,7 +84,7 @@ public class AddressEditor : NodeEditorBase<Address>
 | `Bind(CheckBox, PropertyPointer<bool>)`              | `bool` properties                                                                |
 | `Bind<TControl, TChild>(TControl, Func<TChild>)`     | Nested `INodeEditor<TChild>` controls, propagates `Target` and `CommandExecutor` |
 
-Text input is applied when the control loses focus, when Enter is pressed in a single-line control, and when `CommitPendingChanges()` is called. The structure editor calls this before the selection changes.
+Text input is applied when the control loses focus, when Enter is pressed in a single-line control, and when `CommitPendingChanges()` is called. Structure Editor calls this before the selection changes.
 
 ---
 
@@ -106,7 +106,7 @@ editor.Describe<Contact>()
       .AddProperty("Work Address", x => PropertyPointer.ForNullable(() => x.WorkAddress), new AddressEditor());
 ```
 
-The `editor` parameter is a dummy instance used solely for type inference of the generic editor type; the structure editor instantiates a fresh editor per node via `new TEditor()`.
+The `editor` parameter is a dummy instance used solely for type inference of the generic editor type; Structure Editor instantiates a fresh editor per node via `new TEditor()`.
 
 ## Refresh and lifecycle hooks
 

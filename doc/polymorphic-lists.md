@@ -49,7 +49,7 @@ Each `AddElement()` overload accepts an optional editor instance, the same way `
 
 ## Containers shared across multiple parents
 
-If several types expose the same kind of child collection, factor it out into an interface and call `Describe<TInterface>()`. The structure editor dispatches by runtime type, so any object implementing the interface picks up the description:
+If several types expose the same kind of child collection, factor it out into an interface and call `Describe<TInterface>()`. Structure Editor dispatches by runtime type, so any object implementing the interface picks up the description:
 
 ```csharp
 public interface IContactContainer

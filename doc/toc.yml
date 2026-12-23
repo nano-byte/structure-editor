@@ -1,9 +1,13 @@
 - name: Home
   href: index.md
+- name: Getting started
+  href: getting-started.md
 - name: Polymorphic lists
   href: polymorphic-lists.md
 - name: Polymorphic properties
   href: polymorphic-properties.md
+- name: Storage
+  href: storage.md
 - name: Serialization formats
   href: serialization-formats.md
 - name: Undo & redo
