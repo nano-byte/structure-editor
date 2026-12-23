@@ -56,6 +56,14 @@ Data is serialized as XML by default. To use JSON instead, add a reference to on
 
 For more complete setups, take a look at the [WinForms sample](https://github.com/nano-byte/structure-editor/tree/master/src/Sample.WinForms) and the [Eto.Forms sample](https://github.com/nano-byte/structure-editor/tree/master/src/Sample.EtoForms).
 
+### AI coding agents
+
+If you use an AI coding agent, you can install the [`structure-editor` skill](https://github.com/nano-byte/agent-skills) to teach it how to work with Structure Editor. It prepares your data model, describes the structure, writes custom node editors and wires up loading, saving and undo/redo.
+
+```bash
+npx skills add nano-byte/agent-skills
+```
+
 ## Building
 
 The source code is in [`src/`](https://github.com/nano-byte/structure-editor/tree/master/src), config for building the API documentation is in [`doc/`](https://github.com/nano-byte/structure-editor/tree/master/doc) and generated build artifacts are placed in `artifacts/`. The source code does not contain version numbers. Instead the version is determined during CI using [GitVersion](https://gitversion.net/).

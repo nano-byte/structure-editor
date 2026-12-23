@@ -41,3 +41,11 @@ An Eto.Forms application additionally needs an `Eto.Platform.*` package for each
 - [Context menus](context-menus.md): add your own actions to nodes in the tree
 - [Custom frontends](custom-frontends.md): learn about the architecture and support other GUI toolkits
 - [API reference](xref:NanoByte.StructureEditor)
+
+## AI coding agents
+
+If you use an AI coding agent, you can install the [`structure-editor` skill](https://github.com/nano-byte/agent-skills) to teach it how to work with Structure Editor. It prepares your data model, describes the structure, writes custom node editors and wires up loading, saving and undo/redo.
+
+```bash
+npx skills add nano-byte/agent-skills
+```
