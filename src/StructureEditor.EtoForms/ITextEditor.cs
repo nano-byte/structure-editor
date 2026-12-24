@@ -24,7 +24,7 @@ public interface ITextEditor : IPendingChanges
     event Action<string>? ContentChanged;
 
     /// <summary>
-    /// Sets a new text to be edited.
+    /// Sets a new text to be edited. Clears the undo stack.
     /// </summary>
     /// <param name="text">The text to set.</param>
     /// <param name="serializer">The serializer that produced the text. Determines the highlighting scheme and is used to locate errors.</param>
@@ -36,9 +36,29 @@ public interface ITextEditor : IPendingChanges
     bool HasUnappliedChanges { get; }
 
     /// <summary>
-    /// Discards any <see cref="HasUnappliedChanges">unapplied changes</see> and restores the text that was last applied.
+    /// Clears the undo stack of the text editor. Called after changes have been applied, since they can then be undone via the <see cref="IStructureEditor{T}"/> instead.
     /// </summary>
-    void RevertChanges();
+    void ClearUndoStack();
+
+    /// <summary>
+    /// Indicates whether <see cref="Undo"/> is currently available.
+    /// </summary>
+    bool EnableUndo { get; }
+
+    /// <summary>
+    /// Indicates whether <see cref="Redo"/> is currently available.
+    /// </summary>
+    bool EnableRedo { get; }
+
+    /// <summary>
+    /// Undoes the last change made to the text.
+    /// </summary>
+    void Undo();
+
+    /// <summary>
+    /// Redoes the last change to the text that was undone.
+    /// </summary>
+    void Redo();
 
     /// <summary>
     /// Gives the text input area the input focus.

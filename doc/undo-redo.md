@@ -8,9 +8,9 @@ Opening or saving a file clears the undo history. See [Storage](storage.md) for 
 
 `StructureEditor<T>` exposes `Undo()` and `Redo()` methods. They delegate to `CommandManager.Undo()` / `Redo()`, reversing the last structural or property change.
 
-# [WinForms](#tab/winforms)
+If the embedded text editor has its own undo stack populated (i.e., the user is typing or the text is invalid), `Undo()` and `Redo()` undo/redo individual text changes there instead.
 
-If the embedded text editor has its own undo stack populated (i.e., the user is typing), `Undo()` and `Redo()` undo/redo characters there instead.
+# [WinForms](#tab/winforms)
 
 Bind them to menu items or hot-keys:
 
@@ -20,8 +20,6 @@ new ToolStripMenuItem("&Undo") {ShortcutKeys = Keys.Control | Keys.Z}
 ```
 
 # [Eto.Forms](#tab/etoforms)
-
-`Undo()` and `Redo()` first apply any pending input, so that it can be undone as well.
 
 Bind them to menu items or hot-keys:
 

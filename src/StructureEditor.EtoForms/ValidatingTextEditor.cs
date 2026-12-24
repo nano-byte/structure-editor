@@ -37,8 +37,8 @@ public class ValidatingTextEditor : Panel, ITextEditor
     /// <summary>Suppresses reacting to changes in the <see cref="_textArea"/> while the text is set programmatically.</summary>
     private bool _settingText;
 
-    /// <summary>The text that was last set via <see cref="SetContent"/> or successfully passed to <see cref="ContentChanged"/>.</summary>
-    private string _appliedText = "";
+    /// <summary>Indicates that the current text was found to be invalid and could therefore not be applied.</summary>
+    private bool _hasError;
 
     /// <summary>The location of the error currently displayed in <see cref="_labelStatus"/>, if any.</summary>
     private (int line, int column)? _errorLocation;
@@ -93,8 +93,9 @@ public class ValidatingTextEditor : Panel, ITextEditor
 
         _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
         SetText(text ?? "");
+        _undoStack.Clear();
 
-        _appliedText = _text;
+        _hasError = false;
         SetStatus("OK");
     }
 
@@ -121,21 +122,20 @@ public class ValidatingTextEditor : Panel, ITextEditor
         string text = _textArea.Text ?? "";
         if (text == _text) return;
 
+        _undoStack.Record(_text, text);
         _text = text;
+        ValidateLater();
+    }
 
+    private void ValidateLater()
+    {
         if (_timer.Started) _timer.Stop();
         else SetStatus("Changed...");
         _timer.Start();
     }
 
     /// <inheritdoc/>
-    public bool HasUnappliedChanges => _text != _appliedText;
-
-    /// <inheritdoc/>
-    public void RevertChanges()
-    {
-        if (_serializer != null) SetContent(_appliedText, _serializer);
-    }
+    public bool HasUnappliedChanges => _timer.Started || _hasError;
 
     /// <summary>
     /// Validates any changes immediately instead of waiting for a period of no input.
@@ -168,22 +168,13 @@ public class ValidatingTextEditor : Panel, ITextEditor
                 warning = message ?? exception?.GetMessageWithInner();
         }
 
-        string text = _text;
-        string previousText = _appliedText;
-
-        // Set before raising the event, since handlers may react to the text being applied (e.g., by selecting a different node)
-        _appliedText = text;
+        // Reset before raising the event, since handlers may react to the text being applied (e.g., by selecting a different node). Set again if the text turns out to be invalid.
+        _hasError = false;
 
         Log.Handler += HandleLogEntry;
         try
         {
-            ContentChanged(text);
-        }
-        catch
-        {
-            // Unless a handler has already replaced the content
-            if (ReferenceEquals(_appliedText, text)) _appliedText = previousText;
-            throw;
+            ContentChanged(_text);
         }
         finally
         {
@@ -196,6 +187,8 @@ public class ValidatingTextEditor : Panel, ITextEditor
 
     private void HandleError(Exception ex)
     {
+        _hasError = true;
+
         if (_serializer != null && _serializer.TryGetErrorLocation(ex, out int line, out int column, out string message))
             SetStatus($"Line {line}, column {column}: {message}", isError: true, errorLocation: (line, column));
         else
@@ -240,6 +233,38 @@ public class ValidatingTextEditor : Panel, ITextEditor
         else if (lineEnd > lineStart && text[lineEnd - 1] == '\r') lineEnd--;
 
         return Math.Min(lineStart + Math.Max(0, column - 1), lineEnd);
+    }
+    #endregion
+
+    #region Undo control
+    private readonly TextUndoStack _undoStack = new();
+
+    /// <inheritdoc/>
+    public void ClearUndoStack() => _undoStack.Clear();
+
+    /// <inheritdoc/>
+    public bool EnableUndo => _undoStack.CanUndo;
+
+    /// <inheritdoc/>
+    public bool EnableRedo => _undoStack.CanRedo;
+
+    /// <inheritdoc/>
+    public void Undo()
+    {
+        if (EnableUndo) ApplyUndoStep(_undoStack.Undo(_text));
+    }
+
+    /// <inheritdoc/>
+    public void Redo()
+    {
+        if (EnableRedo) ApplyUndoStep(_undoStack.Redo(_text));
+    }
+
+    private void ApplyUndoStep((string text, int caret) step)
+    {
+        SetText(step.text);
+        _textArea.CaretIndex = step.caret;
+        ValidateLater();
     }
     #endregion
 }

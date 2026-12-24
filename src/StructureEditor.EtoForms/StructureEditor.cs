@@ -77,7 +77,10 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
 
         _treeView.MouseDown += TreeViewMouseDown;
 
-        _textEditor.ContentChanged += text => _presenter.UpdateFromText(text);
+        _textEditor.ContentChanged += text =>
+        {
+            if (_presenter.UpdateFromText(text)) _textEditor.ClearUndoStack();
+        };
 
         Content = new Splitter
         {
@@ -307,9 +310,9 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
     /// </summary>
     public void Undo()
     {
-        if (_textEditor.HasUnappliedChanges)
-        {
-            _textEditor.RevertChanges();
+        if (_textEditor.EnableUndo)
+        { // The text editor's undo stack only holds input that has not been applied yet
+            _textEditor.Undo();
             return;
         }
 
@@ -322,6 +325,12 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
     /// </summary>
     public void Redo()
     {
+        if (_textEditor.EnableRedo)
+        {
+            _textEditor.Redo();
+            return;
+        }
+
         TryCommitPendingChanges();
         if (CommandManager.RedoEnabled) CommandManager.Redo();
     }
