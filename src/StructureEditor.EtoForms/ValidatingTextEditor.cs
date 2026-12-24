@@ -3,6 +3,7 @@
 
 using System;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using Eto.Drawing;
 using Eto.Forms;
 using NanoByte.Common;
@@ -51,7 +52,7 @@ public class ValidatingTextEditor : Panel, ITextEditor
         _textArea.Font = Fonts.Monospace(SystemFonts.Default().Size);
         if (_textArea.SpellCheckIsSupported) _textArea.SpellCheck = false;
         _textArea.TextChanged += delegate { OnTextChanged(); };
-        _textArea.LostFocus += delegate { CommitPendingChanges(); };
+        _textArea.LostFocus += delegate { OnLostTextFocus(); };
 
         _defaultTextColor = _labelStatus.TextColor;
         _labelStatus.MouseDown += delegate
@@ -69,6 +70,24 @@ public class ValidatingTextEditor : Panel, ITextEditor
                 new TableRow(_labelStatus)
             }
         };
+    }
+
+    private Window? _window;
+
+    /// <inheritdoc/>
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        _window = ParentWindow;
+        if (_window != null) _window.GotFocus += OnWindowGotFocus;
+    }
+
+    /// <inheritdoc/>
+    protected override void OnUnLoad(EventArgs e)
+    {
+        if (_window != null) _window.GotFocus -= OnWindowGotFocus;
+        _window = null;
+        base.OnUnLoad(e);
     }
 
     /// <inheritdoc/>
@@ -154,6 +173,34 @@ public class ValidatingTextEditor : Panel, ITextEditor
         {
             HandleError(ex);
         }
+    }
+
+    private void OnLostTextFocus()
+    {
+        CommitPendingChanges();
+
+        // Keep the invalid text from being discarded, e.g., by editing a property.
+        // Defer, since the focus is still being moved and Eto.Forms provides no way to cancel this.
+        if (_hasError) Application.Instance.AsyncInvoke(ReclaimFocus);
+    }
+
+    private void OnWindowGotFocus(object? sender, EventArgs e)
+    {
+        // Another control may have taken the focus while a popup (e.g., of a drop-down) was preventing it from being reclaimed
+        if (_hasError) Application.Instance.AsyncInvoke(ReclaimFocus);
+    }
+
+    /// <summary>
+    /// Returns the focus to the <see cref="_textArea"/> if the text is still invalid and the focus was moved to another control in the same window.
+    /// </summary>
+    private void ReclaimFocus()
+    {
+        if (!_hasError || !Loaded || _textArea.HasFocus) return;
+
+        // Do not steal the focus from other windows, e.g., when the user switches to a different application or a dialog is shown
+        // Some platforms only report a window as focused if none of its controls are
+        if (ParentWindow is {} window && (window.HasFocus || window.VisualChildren.Any(x => x.HasFocus)))
+            _textArea.Focus();
     }
 
     private void ValidateContent()

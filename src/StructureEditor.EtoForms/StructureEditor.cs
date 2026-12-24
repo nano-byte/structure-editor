@@ -8,6 +8,7 @@ using Eto.Drawing;
 using Eto.Forms;
 using NanoByte.Common.EtoControls;
 using NanoByte.Common.Undo;
+using ICommandExecutor = NanoByte.Common.Undo.ICommandExecutor;
 
 namespace NanoByte.StructureEditor.EtoForms;
 
@@ -368,9 +369,21 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
         }
     }
 
+    /// <summary>
+    /// Returns the focus to the text editor if it contains invalid text, which would be discarded by modifying the structure.
+    /// </summary>
+    /// <returns><c>true</c> if there is invalid text and the structure must not be modified.</returns>
+    private bool IsBlockedByInvalidText()
+    {
+        if (!_textEditor.HasUnappliedChanges) return false;
+        _textEditor.Focus();
+        return true;
+    }
+
     private void ShowAddMenu()
     {
         CommitAndRebuild();
+        if (IsBlockedByInvalidText()) return;
 
         var menu = new ContextMenu();
         foreach (var candidate in _presenter.GetCandidates())
@@ -389,9 +402,11 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
     /// <summary>
     /// Removes the currently selected entry.
     /// </summary>
+    /// <remarks>Does nothing except focus the text editor while it contains invalid text, since removing the entry would discard the text.</remarks>
     public void Remove()
     {
         CommitAndRebuild();
+        if (IsBlockedByInvalidText()) return;
 
         // The root has no parent and cannot be removed
         if (_selectedItem is not {ParentItem: {} parent}) return;
@@ -594,10 +609,41 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
     private void UpdateEditorControl()
     {
         var oldControl = _editorPanel.Content;
-        _editorPanel.Content = (Control?)_presenter.GetEditorControl();
+        var editor = _presenter.GetEditorControl();
+        if (editor != null) editor.CommandExecutor = new NodeEditorCommandExecutor(this);
+        _editorPanel.Content = (Control?)editor;
 
         // Defer, since the platform may still have callbacks queued for the control (e.g., for it being shown)
         if (oldControl != null) Application.Instance.AsyncInvoke(oldControl.Dispose);
+    }
+
+    /// <summary>
+    /// Executes commands from the node editor, unless the text editor contains invalid text. Applying them would discard the text.
+    /// </summary>
+    /// <remarks>Some controls (e.g., check boxes) already react to the click that takes the focus away from the text editor, before it can be returned.</remarks>
+    private sealed class NodeEditorCommandExecutor(StructureEditor<T> editor) : ICommandExecutor
+    {
+        public string? Path => editor.CommandManager.Path;
+
+        public void Execute(IUndoCommand command)
+        {
+            if (editor._textEditor.HasUnappliedChanges) editor.RejectNodeEditorCommand(command);
+            else editor.CommandManager.Execute(command);
+        }
+    }
+
+    private void RejectNodeEditorCommand(IUndoCommand command)
+    {
+        // The change may have already been made before the command was created (see PreExecutedCommand), so it needs to be reverted rather than just ignored
+        command.Execute();
+        command.Undo();
+
+        // Defer, since the control is still handling the user's input
+        Application.Instance.AsyncInvoke(() =>
+        {
+            (_editorPanel.Content as INodeEditor)?.Refresh();
+            if (_textEditor.HasUnappliedChanges) _textEditor.Focus();
+        });
     }
     #endregion
 
