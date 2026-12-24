@@ -186,7 +186,8 @@ public abstract class NodeEditorBase<T> : Panel, INodeEditor<T>, IPendingChanges
     {
         void Commit()
         {
-            if (!control.IsValid || control.Uri == pointer.Value) return;
+            // Compare text, since classes derived from Uri may not be considered equal to a plain Uri
+            if (!control.IsValid || control.Text == (pointer.Value?.ToStringRfc() ?? "")) return;
             SetValue(pointer, control.Uri);
         }
 
