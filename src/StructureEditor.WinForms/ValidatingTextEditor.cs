@@ -28,9 +28,15 @@ public class ValidatingTextEditor : UserControl
     private readonly StatusStrip _statusStrip = new()
     {
         Location = new Point(0, 128),
-        SizingGrip = false
+        SizingGrip = false,
+        ShowItemToolTips = true
     };
-    private readonly ToolStripStatusLabel _labelStatus = new();
+    private readonly ToolStripStatusLabel _labelIcon = new() {DisplayStyle = ToolStripItemDisplayStyle.Image};
+    private readonly ToolStripStatusLabel _labelStatus = new()
+    {
+        Spring = true, // Truncate long messages instead of hiding them
+        TextAlign = ContentAlignment.MiddleLeft
+    };
     private readonly Timer _timer = new() {Interval = 250};
 
     /// <summary>
@@ -43,6 +49,9 @@ public class ValidatingTextEditor : UserControl
 
     /// <summary>Indicates that the current text was found to be invalid and could therefore not be applied.</summary>
     private bool HasError { get; set; }
+
+    /// <summary>The location of the error currently displayed in <see cref="_labelStatus"/>, if any.</summary>
+    private (int line, int column)? _errorLocation;
 
     /// <summary>
     /// Indicates whether the text has been changed by the user without being successfully passed to <see cref="ContentChanged"/> yet, e.g., because it is still pending or invalid.
@@ -60,8 +69,12 @@ public class ValidatingTextEditor : UserControl
     private void SetupControls()
     {
         _timer.Tick += timer_Tick;
+        _labelStatus.Click += delegate
+        {
+            if (_errorLocation is (var line, var column)) NavigateTo(line, column);
+        };
 
-        _statusStrip.Items.Add(_labelStatus);
+        _statusStrip.Items.AddRange([_labelIcon, _labelStatus]);
         Controls.Add(_statusStrip);
     }
 
@@ -227,24 +240,48 @@ public class ValidatingTextEditor : UserControl
 
         if (_serializer != null && _serializer.TryGetErrorLocation(ex, out int line, out int column, out string message))
         {
-            int lineIndex = Math.Max(0, Math.Min(line - 1, TextEditor.Document.TotalNumberOfLines - 1));
-            var segment = TextEditor.Document.GetLineSegment(lineIndex);
-            int offset = segment.Offset + Math.Max(0, Math.Min(column - 1, segment.Length));
+            int offset = GetOffset(line, column);
             int length = Math.Min(10, Math.Max(1, TextEditor.Document.TextLength - offset));
             TextEditor.Document.MarkerStrategy.AddMarker(
                 new TextMarker(offset, length, TextMarkerType.WaveLine) {ToolTip = message});
             TextEditor.Refresh();
 
-            SetStatus(Images.Error, message);
+            SetStatus(Images.Error, $"Line {line}, column {column}: {message}", errorLocation: (line, column));
         }
         else
             SetStatus(Images.Error, ex.GetMessageWithInner());
     }
 
-    private void SetStatus(Image? image, string message)
+    private void SetStatus(Image? image, string message, (int line, int column)? errorLocation = null)
     {
-        _labelStatus.Image = image;
-        _labelStatus.Text = message;
+        _errorLocation = errorLocation;
+
+        // Only show the first line, to keep the height of the status line constant
+        int lineBreak = message.IndexOfAny(['\r', '\n']);
+        _labelIcon.Image = image;
+        _labelStatus.Text = lineBreak == -1 ? message : message.Substring(0, lineBreak);
+        _labelStatus.ToolTipText = errorLocation == null ? message : message + Environment.NewLine + "(Click to go to error)";
+        _labelStatus.IsLink = errorLocation != null;
+    }
+    #endregion
+
+    #region Navigation
+    private void NavigateTo(int line, int column)
+    {
+        var textArea = TextEditor.ActiveTextAreaControl;
+        textArea.Caret.Position = TextEditor.Document.OffsetToPosition(GetOffset(line, column));
+        textArea.ScrollToCaret();
+        textArea.TextArea.Focus();
+    }
+
+    /// <summary>
+    /// Converts a 1-based line and column number to a 0-based character offset, clamped to the bounds of the line and text.
+    /// </summary>
+    private int GetOffset(int line, int column)
+    {
+        int lineIndex = Math.Max(0, Math.Min(line - 1, TextEditor.Document.TotalNumberOfLines - 1));
+        var segment = TextEditor.Document.GetLineSegment(lineIndex);
+        return segment.Offset + Math.Max(0, Math.Min(column - 1, segment.Length));
     }
     #endregion
 
