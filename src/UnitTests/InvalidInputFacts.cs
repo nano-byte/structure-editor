@@ -58,19 +58,54 @@ public class InvalidInputFacts
         editor.TryCommitPendingChanges().Should().BeTrue();
     });
 
+    public class LinkList
+    {
+        public List<Link> Links { get; } = [];
+    }
+
+    [Fact]
+    public void InvalidTextBlocksRemove() => RunSta(() =>
+    {
+        var link = new Link();
+        var list = new LinkList {Links = {link}};
+
+        using var editor = new StructureEditor<LinkList>(() => new());
+        editor.DescribeRoot("List").AddList("Link", x => x.Links);
+        editor.Open(CommandManager.For(list));
+        _ = GetControls(editor).OfType<TreeView>().Single().Handle; // Selection events require a handle
+        editor.SelectedTarget = link;
+
+        var textEditor = GetControls(editor).OfType<ValidatingTextEditor>().Single();
+        string validText = textEditor.TextEditor.Text;
+        textEditor.TextEditor.Text = "invalid";
+        editor.Remove();
+        list.Links.Should().Equal(link);
+        textEditor.TextEditor.Text.Should().Be("invalid");
+
+        textEditor.TextEditor.Text = validText;
+        editor.Remove();
+        list.Links.Should().BeEmpty();
+    });
+
     private static void Run<TEditor>(Link link, Action<StructureEditor<Link>, UriTextBox> test)
         where TEditor : INodeEditor<Link>, new()
+        => RunSta(() =>
+        {
+            using var editor = new StructureEditor<Link>();
+            editor.DescribeRoot<TEditor>("Link");
+            editor.Open(CommandManager.For(link));
+            _ = GetControls(editor).OfType<TreeView>().Single().Handle; // Selection events require a handle
+            test(editor, GetControls(editor).OfType<UriTextBox>().Single());
+        });
+
+    private static void RunSta(Action action)
     {
         Exception? exception = null;
         var thread = new Thread(() =>
         {
             try
             {
-                using var editor = new StructureEditor<Link>();
-                editor.DescribeRoot<TEditor>("Link");
-                editor.Open(CommandManager.For(link));
-                _ = GetControls(editor).OfType<TreeView>().Single().Handle; // Selection events require a handle
-                test(editor, GetControls(editor).OfType<UriTextBox>().Single());
+                action();
             }
             catch (Exception ex)
             {

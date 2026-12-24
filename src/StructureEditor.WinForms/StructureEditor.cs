@@ -77,6 +77,7 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
     private void SetupControls()
     {
         _buttonAdd.DropDownOpening += buttonAdd_DropDownOpening;
+        _buttonAdd.DropDown.Opening += (_, e) => e.Cancel |= IsBlockedByInvalidText();
         _buttonRemove.Click += (_, _) => Remove();
         _treeView.BeforeSelect += treeView_BeforeSelect;
         _treeView.AfterSelect += treeView_AfterSelect;
@@ -350,6 +351,17 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
         if (_rebuildScheduled) RebuildOnce(null, EventArgs.Empty);
     }
 
+    /// <summary>
+    /// Returns the focus to the text editor if it contains invalid text, which would be discarded by modifying the structure.
+    /// </summary>
+    /// <returns><c>true</c> if there is invalid text and the structure must not be modified.</returns>
+    private bool IsBlockedByInvalidText()
+    {
+        if (!_textEditor.HasUnappliedChanges) return false;
+        _textEditor.TextEditor.Focus();
+        return true;
+    }
+
     private void buttonAdd_DropDownOpening(object? sender, EventArgs e)
     {
         // Pending input may change the selected node's target (e.g., its type), which determines the candidates
@@ -375,9 +387,11 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
     /// <summary>
     /// Removes the currently selected entry.
     /// </summary>
+    /// <remarks>Does nothing except focus the text editor while it contains invalid text, since removing the entry would discard the text.</remarks>
     public void Remove()
     {
         CommitAndRebuild();
+        if (IsBlockedByInvalidText()) return;
 
         if (SelectedNode == null || _treeView.SelectedNode == _treeView.Nodes[0]) return;
 
