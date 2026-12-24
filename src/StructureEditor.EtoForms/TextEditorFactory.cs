@@ -11,8 +11,8 @@ namespace NanoByte.StructureEditor.EtoForms;
 public static class TextEditorFactory
 {
     /// <summary>
-    /// Creates the <see cref="ITextEditor"/> for new <see cref="StructureEditor{T}"/> instances. Defaults to <see cref="PlainTextEditor"/>.
+    /// Creates the <see cref="ITextEditor"/> for new <see cref="StructureEditor{T}"/> instances. Defaults to <see cref="ValidatingTextEditor"/>.
     /// </summary>
     /// <remarks>Set this during application startup to use a more capable text editor (e.g., with syntax highlighting).</remarks>
-    public static Func<ITextEditor> Default { get; set => field = value ?? throw new ArgumentNullException(nameof(value)); } = () => new PlainTextEditor();
+    public static Func<ITextEditor> Default { get; set => field = value ?? throw new ArgumentNullException(nameof(value)); } = () => new ValidatingTextEditor();
 }

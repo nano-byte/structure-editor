@@ -10,7 +10,7 @@ namespace NanoByte.StructureEditor.EtoForms;
 /// A control for editing the serialized text representation of a node in the structure.
 /// </summary>
 /// <remarks>Implement this to plug in a more capable text editor (e.g., with syntax highlighting) via <see cref="TextEditorFactory"/>.</remarks>
-public interface ITextEditor
+public interface ITextEditor : IPendingChanges
 {
     /// <summary>
     /// The control to display.
@@ -18,39 +18,30 @@ public interface ITextEditor
     Control Control { get; }
 
     /// <summary>
-    /// The text currently in the editor.
+    /// Raised when changes have accumulated after a short period of no input.
     /// </summary>
-    string Text { get; }
+    /// <remarks>Handlers should throw an exception if the text is invalid. It is then displayed as an error.</remarks>
+    event Action<string>? ContentChanged;
 
     /// <summary>
-    /// Raised when the <see cref="Text"/> has been changed.
+    /// Sets a new text to be edited.
     /// </summary>
-    event EventHandler<EventArgs>? TextChanged;
+    /// <param name="text">The text to set.</param>
+    /// <param name="serializer">The serializer that produced the text. Determines the highlighting scheme and is used to locate errors.</param>
+    void SetContent(string text, IStructureSerializer serializer);
 
     /// <summary>
-    /// Replaces the text in the editor.
+    /// Indicates whether the text has been changed by the user without being successfully passed to <see cref="ContentChanged"/> yet, e.g., because it is still pending or invalid.
     /// </summary>
-    /// <param name="text">The new text.</param>
-    /// <param name="formatName">The <see cref="IStructureSerializer.FormatName"/> of the text (e.g., XML or JSON). May be used to determine syntax highlighting.</param>
-    void SetContent(string text, string formatName);
+    bool HasUnappliedChanges { get; }
 
     /// <summary>
-    /// Marks a location in the text as erroneous, without moving the caret.
+    /// Discards any <see cref="HasUnappliedChanges">unapplied changes</see> and restores the text that was last applied.
     /// </summary>
-    /// <param name="line">The 1-based line number of the error.</param>
-    /// <param name="column">The 1-based column number of the error.</param>
-    /// <param name="message">A message describing the error.</param>
-    void ShowError(int line, int column, string message);
+    void RevertChanges();
 
     /// <summary>
-    /// Removes any marker set by <see cref="ShowError"/>.
+    /// Gives the text input area the input focus.
     /// </summary>
-    void ClearError();
-
-    /// <summary>
-    /// Moves the caret to a location in the text and gives the editor the input focus.
-    /// </summary>
-    /// <param name="line">The 1-based line number.</param>
-    /// <param name="column">The 1-based column number.</param>
-    void NavigateTo(int line, int column);
+    void Focus();
 }

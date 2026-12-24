@@ -10,51 +10,53 @@ using NanoByte.Common;
 namespace NanoByte.StructureEditor.EtoForms;
 
 /// <summary>
-/// A text editor that automatically validates changes using an external callback after a short period of no input.
+/// A plain monospaced text editor without syntax highlighting. Works on all platforms.
 /// </summary>
-public class ValidatingTextEditor : Panel, IPendingChanges
+public class ValidatingTextEditor : Panel, ITextEditor
 {
-    /// <summary>
-    /// Raised when changes have accumulated after a short period of no input.
-    /// </summary>
-    /// <remarks>Handlers should throw an exception if the text is invalid. It is then displayed as an error.</remarks>
+    /// <inheritdoc/>
     [SuppressMessage("Microsoft.Naming", "CA1710:IdentifiersShouldHaveCorrectSuffix", Justification = "Cannot rename System.Action<T>")]
     public event Action<string>? ContentChanged;
 
-    /// <summary>
-    /// The text editor control used internally.
-    /// </summary>
-    public ITextEditor TextEditor { get; }
-
+    private readonly TextArea _textArea = new()
+    {
+        Wrap = false,
+        AcceptsTab = true,
+        // Small preferred size, otherwise long content may grow the containing window
+        Size = new(100, 100)
+    };
     private readonly Label _labelStatus = new() {Wrap = WrapMode.None};
     private readonly Color _defaultTextColor;
     private readonly UITimer _timer = new() {Interval = 0.25};
 
     private IStructureSerializer? _serializer;
 
-    /// <summary>Suppresses <see cref="ITextEditor.TextChanged"/> while the content is set programmatically.</summary>
-    private bool _settingContent;
+    /// <summary>The text after the last change that was handled.</summary>
+    private string _text = "";
 
-    /// <summary>The location of the error currently displayed in <see cref="_labelStatus"/>, if any.</summary>
-    private (int line, int column)? _errorLocation;
+    /// <summary>Suppresses reacting to changes in the <see cref="_textArea"/> while the text is set programmatically.</summary>
+    private bool _settingText;
 
     /// <summary>The text that was last set via <see cref="SetContent"/> or successfully passed to <see cref="ContentChanged"/>.</summary>
     private string _appliedText = "";
 
+    /// <summary>The location of the error currently displayed in <see cref="_labelStatus"/>, if any.</summary>
+    private (int line, int column)? _errorLocation;
+
     /// <summary>
     /// Creates a new validating text editor.
     /// </summary>
-    /// <param name="textEditor">The text editor control to use internally.</param>
-    public ValidatingTextEditor(ITextEditor textEditor)
+    public ValidatingTextEditor()
     {
-        TextEditor = textEditor ?? throw new ArgumentNullException(nameof(textEditor));
-        TextEditor.TextChanged += TextEditor_TextChanged;
-        TextEditor.Control.LostFocus += delegate { CommitPendingChanges(); };
+        _textArea.Font = Fonts.Monospace(SystemFonts.Default().Size);
+        if (_textArea.SpellCheckIsSupported) _textArea.SpellCheck = false;
+        _textArea.TextChanged += delegate { OnTextChanged(); };
+        _textArea.LostFocus += delegate { CommitPendingChanges(); };
 
         _defaultTextColor = _labelStatus.TextColor;
         _labelStatus.MouseDown += delegate
         {
-            if (_errorLocation is (var line, var column)) TextEditor.NavigateTo(line, column);
+            if (_errorLocation is (var line, var column)) NavigateTo(line, column);
         };
         _timer.Elapsed += delegate { CommitPendingChanges(); };
 
@@ -63,16 +65,11 @@ public class ValidatingTextEditor : Panel, IPendingChanges
             Spacing = new(0, 4),
             Rows =
             {
-                new TableRow(TextEditor.Control) {ScaleHeight = true},
+                new TableRow(_textArea) {ScaleHeight = true},
                 new TableRow(_labelStatus)
             }
         };
     }
-
-    /// <summary>
-    /// Creates a new validating text editor using <see cref="TextEditorFactory.Default"/>.
-    /// </summary>
-    public ValidatingTextEditor() : this(TextEditorFactory.Default()) {}
 
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
@@ -81,55 +78,63 @@ public class ValidatingTextEditor : Panel, IPendingChanges
         base.Dispose(disposing);
     }
 
-    /// <summary>
-    /// Sets a new text to be edited.
-    /// </summary>
-    /// <param name="text">The text to set.</param>
-    /// <param name="serializer">The serializer that produced the text. Determines the highlighting scheme and is used to locate errors.</param>
+    /// <inheritdoc/>
+    Control ITextEditor.Control => this;
+
+    /// <inheritdoc/>
+    void ITextEditor.Focus() => _textArea.Focus();
+
+    #region Set content
+    /// <inheritdoc/>
     public void SetContent(string text, IStructureSerializer serializer)
     {
         // Discard any validation pending against the previous content
         _timer.Stop();
 
         _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
+        SetText(text ?? "");
 
-        _settingContent = true;
-        try
-        {
-            TextEditor.ClearError();
-            TextEditor.SetContent(text, serializer.FormatName);
-        }
-        finally
-        {
-            _settingContent = false;
-        }
-
-        _appliedText = TextEditor.Text;
+        _appliedText = _text;
         SetStatus("OK");
     }
 
-    /// <summary>
-    /// Indicates whether the text has been changed by the user without being successfully passed to <see cref="ContentChanged"/> yet, e.g., because it is still pending or invalid.
-    /// </summary>
-    public bool HasUnappliedChanges => TextEditor.Text != _appliedText;
-
-    /// <summary>
-    /// Discards any <see cref="HasUnappliedChanges">unapplied changes</see> and restores the text that was last applied.
-    /// </summary>
-    public void RevertChanges()
+    private void SetText(string text)
     {
-        if (_serializer != null) SetContent(_appliedText, _serializer);
+        _settingText = true;
+        try
+        {
+            _textArea.Text = text;
+        }
+        finally
+        {
+            _settingText = false;
+        }
+        _text = _textArea.Text ?? ""; // The control may normalize the text
     }
+    #endregion
 
-    private void TextEditor_TextChanged(object? sender, EventArgs e)
+    #region Validation
+    private void OnTextChanged()
     {
-        if (_settingContent) return;
+        if (_settingText) return;
 
-        TextEditor.ClearError();
+        string text = _textArea.Text ?? "";
+        if (text == _text) return;
+
+        _text = text;
 
         if (_timer.Started) _timer.Stop();
         else SetStatus("Changed...");
         _timer.Start();
+    }
+
+    /// <inheritdoc/>
+    public bool HasUnappliedChanges => _text != _appliedText;
+
+    /// <inheritdoc/>
+    public void RevertChanges()
+    {
+        if (_serializer != null) SetContent(_appliedText, _serializer);
     }
 
     /// <summary>
@@ -163,7 +168,7 @@ public class ValidatingTextEditor : Panel, IPendingChanges
                 warning = message ?? exception?.GetMessageWithInner();
         }
 
-        string text = TextEditor.Text;
+        string text = _text;
         string previousText = _appliedText;
 
         // Set before raising the event, since handlers may react to the text being applied (e.g., by selecting a different node)
@@ -192,10 +197,7 @@ public class ValidatingTextEditor : Panel, IPendingChanges
     private void HandleError(Exception ex)
     {
         if (_serializer != null && _serializer.TryGetErrorLocation(ex, out int line, out int column, out string message))
-        {
-            TextEditor.ShowError(line, column, message);
             SetStatus($"Line {line}, column {column}: {message}", isError: true, errorLocation: (line, column));
-        }
         else
             SetStatus(ex.GetMessageWithInner(), isError: true);
     }
@@ -211,4 +213,33 @@ public class ValidatingTextEditor : Panel, IPendingChanges
         _labelStatus.TextColor = isError ? Colors.Red : _defaultTextColor;
         _labelStatus.Cursor = errorLocation == null ? Cursors.Default : Cursors.Pointer;
     }
+    #endregion
+
+    #region Navigation
+    private void NavigateTo(int line, int column)
+    {
+        _textArea.CaretIndex = GetOffset(_text, line, column);
+        _textArea.Focus();
+    }
+
+    /// <summary>
+    /// Converts a 1-based line and column number to a 0-based character offset, clamped to the bounds of the line and text.
+    /// </summary>
+    private static int GetOffset(string text, int line, int column)
+    {
+        int lineStart = 0;
+        for (int i = 1; i < line; i++)
+        {
+            int lineBreak = text.IndexOf('\n', lineStart);
+            if (lineBreak == -1) break;
+            lineStart = lineBreak + 1;
+        }
+
+        int lineEnd = text.IndexOf('\n', lineStart);
+        if (lineEnd == -1) lineEnd = text.Length;
+        else if (lineEnd > lineStart && text[lineEnd - 1] == '\r') lineEnd--;
+
+        return Math.Min(lineStart + Math.Max(0, column - 1), lineEnd);
+    }
+    #endregion
 }

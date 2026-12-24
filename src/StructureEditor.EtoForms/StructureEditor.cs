@@ -30,7 +30,8 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
         _presenter = new(factory);
         _presenter.StructureChanged += RebuildLater;
 
-        _textEditor = new(TextEditorFactory.Default()) {Enabled = false}; // Text can only be applied to a selected node
+        _textEditor = TextEditorFactory.Default();
+        _textEditor.Control.Enabled = false; // Text can only be applied to a selected node
         SetupControls();
     }
 
@@ -47,7 +48,7 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
     private readonly TreeGridView _treeView = new() {ShowHeader = false, Size = new(100, 100)};
 
     private readonly Panel _editorPanel = new();
-    private readonly ValidatingTextEditor _textEditor;
+    private readonly ITextEditor _textEditor;
 
     private void SetupControls()
     {
@@ -104,7 +105,7 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
                 },
                 Panel2 = _editorPanel
             },
-            Panel2 = _textEditor
+            Panel2 = _textEditor.Control
         };
     }
     #endregion
@@ -535,7 +536,7 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
             Application.Instance.AsyncInvoke(() =>
             {
                 SetTreeSelection(_selectedItem);
-                _textEditor.TextEditor.Control.Focus();
+                _textEditor.Focus();
             });
             return;
         }
@@ -577,7 +578,7 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
         else (_editorPanel.Content as INodeEditor)?.Refresh();
 
         if (textChanged) _textEditor.SetContent(_presenter.GetSerialized(), Serializer);
-        _textEditor.Enabled = item != null;
+        _textEditor.Control.Enabled = item != null;
 
         SelectionChanged?.Invoke(this, EventArgs.Empty);
     }
