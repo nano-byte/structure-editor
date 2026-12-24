@@ -30,6 +30,7 @@
     <ProjectReference Include="..\StructureEditor.EtoForms\StructureEditor.EtoForms.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(OS)'=='Windows_NT'">
+    <ProjectReference Include="..\StructureEditor.EtoForms.WinForms\StructureEditor.EtoForms.WinForms.csproj" />
     <PackageReference Include="Eto.Platform.Windows" Version="2.13.0" />
   </ItemGroup>
   <ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">

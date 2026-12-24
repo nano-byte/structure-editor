@@ -9,7 +9,6 @@ namespace NanoByte.StructureEditor.EtoForms;
 /// <summary>
 /// A control for editing the serialized text representation of a node in the structure.
 /// </summary>
-/// <remarks>Implement this to plug in a more capable text editor (e.g., with syntax highlighting) via <see cref="TextEditorFactory"/>.</remarks>
 public interface ITextEditor : IPendingChanges
 {
     /// <summary>

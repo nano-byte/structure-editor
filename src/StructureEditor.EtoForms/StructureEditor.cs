@@ -31,7 +31,10 @@ public class StructureEditor<T> : Panel, IStructureEditor<T>, IPendingChanges
         _presenter = new(factory);
         _presenter.StructureChanged += RebuildLater;
 
-        _textEditor = TextEditorFactory.Default();
+        var platform = Eto.Platform.Instance;
+        _textEditor = platform.Supports<ITextEditor>()
+            ? platform.Create<ITextEditor>()
+            : new ValidatingTextEditor();
         _textEditor.Control.Enabled = false; // Text can only be applied to a selected node
         SetupControls();
     }

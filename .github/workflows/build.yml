@@ -64,6 +64,7 @@ jobs:
             - Main packages
               - [For WinForms](https://www.nuget.org/packages/NanoByte.StructureEditor.WinForms/${{steps.gitversion.outputs.nuGetVersion}})
               - [For Eto.Forms](https://www.nuget.org/packages/NanoByte.StructureEditor.EtoForms/${{steps.gitversion.outputs.nuGetVersion}})
+              - [Native controls for Eto.Forms on Windows](https://www.nuget.org/packages/NanoByte.StructureEditor.EtoForms.WinForms/${{steps.gitversion.outputs.nuGetVersion}})
             - Serializer extensions
               - [For System.Text.Json](https://www.nuget.org/packages/NanoByte.StructureEditor.Json/${{steps.gitversion.outputs.nuGetVersion}})
               - [For Newtonsoft.Json](https://www.nuget.org/packages/NanoByte.StructureEditor.NewtonsoftJson/${{steps.gitversion.outputs.nuGetVersion}})

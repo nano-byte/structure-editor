@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Build config -->
+  <PropertyGroup>
+    <AssemblyName>NanoByte.StructureEditor.EtoForms.WinForms</AssemblyName>
+    <RootNamespace>NanoByte.StructureEditor.EtoForms</RootNamespace>
+    <Description>Adds better native controls (e.g., text editor with syntax highlighting) to NanoByte.StructureEditor.EtoForms when running on the Eto.Forms WinForms platform</Description>
+    <PackageTags>Eto.Forms;WinForms;split-screen;editor;data structures;syntax highlighting</PackageTags>
+    <TargetFrameworks>net472;net10.0-windows</TargetFrameworks>
+    <UseWindowsForms>True</UseWindowsForms>
+    <OutputPath>..\..\artifacts\$(Configuration)\</OutputPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(MSBuildRuntimeType)'=='Core'">
+    <!-- StructureEditor.WinForms does not support building for .NET Framework with .NET Core MSBuild -->
+    <TargetFrameworks>net10.0-windows</TargetFrameworks>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)'!='net472'">
+    <!-- Run nullability analysis only on annotated frameworks -->
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <!-- Dependencies -->
+  <ItemGroup>
+    <ProjectReference Include="..\StructureEditor.EtoForms\StructureEditor.EtoForms.csproj" />
+    <ProjectReference Include="..\StructureEditor.WinForms\StructureEditor.WinForms.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Eto.Platform.Windows" Version="2.13.0" />
+    <PackageReference Include="NanoByte.Common.EtoForms.WinForms" Version="3.8.3" />
+  </ItemGroup>
+
+</Project>

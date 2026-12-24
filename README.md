@@ -23,7 +23,8 @@ The library is available for two GUI toolkits. Both share the same API for descr
 | [NanoByte.StructureEditor.WinForms](https://www.nuget.org/packages/NanoByte.StructureEditor.WinForms/) | Windows Forms                             | Windows               | .NET Framework 4.5+, .NET 10.0+   |
 | [NanoByte.StructureEditor.EtoForms](https://www.nuget.org/packages/NanoByte.StructureEditor.EtoForms/) | [Eto.Forms](https://github.com/picoe/Eto) | Windows, Linux, macOS | .NET Framework 4.7.2+, .NET 10.0+ |
 
-An Eto.Forms application additionally needs an `Eto.Platform.*` package for each platform it runs on (e.g., `Eto.Platform.Windows`, `Eto.Platform.Gtk`, `Eto.Platform.Mac64`).
+An Eto.Forms application additionally needs an `Eto.Platform.*` package for each platform it runs on (e.g., `Eto.Platform.Windows`, `Eto.Platform.Gtk`, `Eto.Platform.Mac64`).  
+On Windows you can also add [NanoByte.StructureEditor.EtoForms.WinForms](https://www.nuget.org/packages/NanoByte.StructureEditor.EtoForms.WinForms/) for better native controls, such as a text editor with syntax highlighting.
 
 Create an editor, describe your data structure and then load and save files:
 

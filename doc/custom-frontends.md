@@ -32,7 +32,11 @@ The frontend for [Eto.Forms](https://github.com/picoe/Eto) (Windows, Linux, macO
 - <xref:NanoByte.StructureEditor.EtoForms.StructureEditor`1>: the `Panel` that hosts the tree, per-node editor panel, and text editor.
 - <xref:NanoByte.StructureEditor.EtoForms.PropertyEditorNodeEditor`1>: default `INodeEditor<T>` based on `PropertyEditor` from NanoByte.Common.EtoForms.
 - <xref:NanoByte.StructureEditor.EtoForms.NodeEditorBase`1>: base class for custom editors, with `Bind()` helpers that wire Eto controls to the undo system (see [Custom editors](custom-editors.md)).
-- <xref:NanoByte.StructureEditor.EtoForms.ITextEditor>: abstraction for the text pane. The default <xref:NanoByte.StructureEditor.EtoForms.ValidatingTextEditor> uses a monospaced `TextArea`; set [TextEditorFactory.Default](xref:NanoByte.StructureEditor.EtoForms.TextEditorFactory.Default) during application startup, before creating any structure editors, to plug in an editor with syntax highlighting.
+- <xref:NanoByte.StructureEditor.EtoForms.ITextEditor>: abstraction for the text pane. The default <xref:NanoByte.StructureEditor.EtoForms.ValidatingTextEditor> uses a monospaced `TextArea`. To plug in another editor, register it on the platform during application startup, before creating any structure editors: `platform.Add<ITextEditor>(() => new MyTextEditor())`.
+
+### `NanoByte.StructureEditor.EtoForms.WinForms`
+
+Optional add-on for Eto.Forms applications using the WinForms platform (Windows) that provides adds better native controls (e.g., text editor with syntax highlighting). Call `new Eto.WinForms.Platform().ApplyStructureEditor()` and pass the result to the `Application` to enable.
 
 ## Runtime flow
 

@@ -50,5 +50,8 @@
       "template"
     ],
     "dest": "../artifacts/Documentation"
+  },
+  "rules": {
+    "InvalidAssemblyReference": "info"
   }
 }
