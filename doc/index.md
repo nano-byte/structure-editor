@@ -30,6 +30,19 @@ The library is available for two GUI toolkits. Both share the same API for descr
 
 An Eto.Forms application additionally needs an `Eto.Platform.*` package for each platform it runs on (e.g., `Eto.Platform.Windows`, `Eto.Platform.Gtk`, `Eto.Platform.Mac64`).
 
+## Dependencies
+
+```mermaid
+flowchart TD
+    etoforms_winforms[NanoByte.StructureEditor.EtoForms.WinForms] --> winforms
+    etoforms_winforms --> etoforms
+    winforms[NanoByte.StructureEditor.WinForms] --> structure_editor
+    etoforms[NanoByte.StructureEditor.EtoForms] --> structure_editor
+    json[NanoByte.StructureEditor.Json] --> structure_editor
+    newtonsoft_json[NanoByte.StructureEditor.NewtonsoftJson] --> structure_editor
+    structure_editor[NanoByte.StructureEditor]
+```
+
 ## Documentation
 
 - [Getting started](getting-started.md): add the editor to your application, describe your data structure, load and save files
