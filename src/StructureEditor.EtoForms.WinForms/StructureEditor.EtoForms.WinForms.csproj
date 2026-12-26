@@ -26,7 +26,7 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Eto.Platform.Windows" Version="2.13.0" />
-    <PackageReference Include="NanoByte.Common.EtoForms.WinForms" Version="3.8.3" />
+    <PackageReference Include="NanoByte.Common.EtoForms.WinForms" Version="3.8.4" />
   </ItemGroup>
 
 </Project>
