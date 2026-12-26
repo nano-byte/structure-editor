@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Interface ITextEditor | NanoByte Structure Editor </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Interface ITextEditor | NanoByte Structure Editor ">
+      
+      <meta name="description" content="A control for editing the serialized text representation of a node in the structure.">
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="">
+            
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="NanoByte.StructureEditor.EtoForms.ITextEditor">
+
+
+
+  <h1 id="NanoByte_StructureEditor_EtoForms_ITextEditor" data-uid="NanoByte.StructureEditor.EtoForms.ITextEditor" class="text-break">
+    <span dir="auto">Interface ITextEditor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/structure-editor/blob/4.4.0/src/StructureEditor.EtoForms/ITextEditor.cs"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">NanoByte</span>.<a class="xref" href="NanoByte.StructureEditor.html">StructureEditor</a>.<a class="xref" href="NanoByte.StructureEditor.EtoForms.html">EtoForms</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>NanoByte.StructureEditor.EtoForms.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>A control for editing the serialized text representation of a node in the structure.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public interface ITextEditor : IPendingChanges</code></pre>
+  </div>
+
+
+
+
+
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="NanoByte.StructureEditor.EtoForms.IPendingChanges.html#NanoByte_StructureEditor_EtoForms_IPendingChanges_CommitPendingChanges">IPendingChanges.CommitPendingChanges()</a>
+    </div>
+  </dd></dl>
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="NanoByte_StructureEditor_EtoForms_ITextEditor_Control_" data-uid="NanoByte.StructureEditor.EtoForms.ITextEditor.Control*" data-overload></a>
+
+  <h3 id="NanoByte_StructureEditor_EtoForms_ITextEditor_Control" data-uid="NanoByte.StructureEditor.EtoForms.ITextEditor.Control">
+    <span dir="auto">Control</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/structure-editor/blob/4.4.0/src/StructureEditor.EtoForms/ITextEditor.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The control to display.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Control Control { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><span class="xref">Control</span></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="NanoByte_StructureEditor_EtoForms_ITextEditor_EnableRedo_" data-uid="NanoByte.StructureEditor.EtoForms.ITextEditor.EnableRedo*" data-overload></a>
+
+  <h3 id="NanoByte_StructureEditor_EtoForms_ITextEditor_EnableRedo" data-uid="NanoByte.StructureEditor.EtoForms.ITextEditor.EnableRedo">
+    <span dir="auto">EnableRedo</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/structure-editor/blob/4.4.0/src/StructureEditor.EtoForms/ITextEditor.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Indicates whether <a class="xref" href="NanoByte.StructureEditor.EtoForms.ITextEditor.html#NanoByte_StructureEditor_EtoForms_ITextEditor_Redo">Redo()</a> is currently available.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">bool EnableRedo { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="NanoByte_StructureEditor_EtoForms_ITextEditor_EnableUndo_" data-uid="NanoByte.StructureEditor.EtoForms.ITextEditor.EnableUndo*" data-overload></a>
+
+  <h3 id="NanoByte_StructureEditor_EtoForms_ITextEditor_EnableUndo" data-uid="NanoByte.StructureEditor.EtoForms.ITextEditor.EnableUndo">
+    <span dir="auto">EnableUndo</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/structure-editor/blob/4.4.0/src/StructureEditor.EtoForms/ITextEditor.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Indicates whether <a class="xref" href="NanoByte.StructureEditor.EtoForms.ITextEditor.html#NanoByte_StructureEditor_EtoForms_ITextEditor_Undo">Undo()</a> is currently available.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">bool EnableUndo { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="NanoByte_StructureEditor_EtoForms_ITextEditor_HasUnappliedChanges_" data-uid="NanoByte.StructureEditor.EtoForms.ITextEditor.HasUnappliedChanges*" data-overload></a>
+
+  <h3 id="NanoByte_StructureEditor_EtoForms_ITextEditor_HasUnappliedChanges" data-uid="NanoByte.StructureEditor.EtoForms.ITextEditor.HasUnappliedChanges">
+    <span dir="auto">HasUnappliedChanges</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/structure-editor/blob/4.4.0/src/StructureEditor.EtoForms/ITextEditor.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Indicates whether the text has been changed by the user without being successfully passed to <a class="xref" href="NanoByte.StructureEditor.EtoForms.ITextEditor.html#NanoByte_StructureEditor_EtoForms_ITextEditor_ContentChanged">ContentChanged</a> yet, e.g., because it is still pending or invalid.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">bool HasUnappliedChanges { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="NanoByte_StructureEditor_EtoForms_ITextEditor_ClearUndoStack_" data-uid="NanoByte.StructureEditor.EtoForms.ITextEditor.ClearUndoStack*" data-overload></a>
+
+  <h3 id="NanoByte_StructureEditor_EtoForms_ITextEditor_ClearUndoStack" data-uid="NanoByte.StructureEditor.EtoForms.ITextEditor.ClearUndoStack">
+    <span dir="auto">ClearUndoStack()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/structure-editor/blob/4.4.0/src/StructureEditor.EtoForms/ITextEditor.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Clears the undo stack of the text editor. Called after changes have been applied, since they can then be undone via the <a class="xref" href="NanoByte.StructureEditor.IStructureEditor-1.html">IStructureEditor&lt;T&gt;</a> instead.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">void ClearUndoStack()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="NanoByte_StructureEditor_EtoForms_ITextEditor_Focus_" data-uid="NanoByte.StructureEditor.EtoForms.ITextEditor.Focus*" data-overload></a>
+
+  <h3 id="NanoByte_StructureEditor_EtoForms_ITextEditor_Focus" data-uid="NanoByte.StructureEditor.EtoForms.ITextEditor.Focus">
+    <span dir="auto">Focus()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/structure-editor/blob/4.4.0/src/StructureEditor.EtoForms/ITextEditor.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gives the text input area the input focus.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">void Focus()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="NanoByte_StructureEditor_EtoForms_ITextEditor_Redo_" data-uid="NanoByte.StructureEditor.EtoForms.ITextEditor.Redo*" data-overload></a>
+
+  <h3 id="NanoByte_StructureEditor_EtoForms_ITextEditor_Redo" data-uid="NanoByte.StructureEditor.EtoForms.ITextEditor.Redo">
+    <span dir="auto">Redo()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/structure-editor/blob/4.4.0/src/StructureEditor.EtoForms/ITextEditor.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Redoes the last change to the text that was undone.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">void Redo()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="NanoByte_StructureEditor_EtoForms_ITextEditor_SetContent_" data-uid="NanoByte.StructureEditor.EtoForms.ITextEditor.SetContent*" data-overload></a>
+
+  <h3 id="NanoByte_StructureEditor_EtoForms_ITextEditor_SetContent_System_String_NanoByte_StructureEditor_IStructureSerializer_" data-uid="NanoByte.StructureEditor.EtoForms.ITextEditor.SetContent(System.String,NanoByte.StructureEditor.IStructureSerializer)">
+    <span dir="auto">SetContent(string, IStructureSerializer)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/structure-editor/blob/4.4.0/src/StructureEditor.EtoForms/ITextEditor.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Sets a new text to be edited. Clears the undo stack.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">void SetContent(string text, IStructureSerializer serializer)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>text</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The text to set.</p>
+</dd>
+    <dt><code>serializer</code> <a class="xref" href="NanoByte.StructureEditor.IStructureSerializer.html">IStructureSerializer</a></dt>
+    <dd><p>The serializer that produced the text. Determines the highlighting scheme and is used to locate errors.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="NanoByte_StructureEditor_EtoForms_ITextEditor_Undo_" data-uid="NanoByte.StructureEditor.EtoForms.ITextEditor.Undo*" data-overload></a>
+
+  <h3 id="NanoByte_StructureEditor_EtoForms_ITextEditor_Undo" data-uid="NanoByte.StructureEditor.EtoForms.ITextEditor.Undo">
+    <span dir="auto">Undo()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/structure-editor/blob/4.4.0/src/StructureEditor.EtoForms/ITextEditor.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Undoes the last change made to the text.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">void Undo()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="events">Events
+</h2>
+
+
+
+  <h3 id="NanoByte_StructureEditor_EtoForms_ITextEditor_ContentChanged" data-uid="NanoByte.StructureEditor.EtoForms.ITextEditor.ContentChanged">
+    <span dir="auto">ContentChanged</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/structure-editor/blob/4.4.0/src/StructureEditor.EtoForms/ITextEditor.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Raised when changes have accumulated after a short period of no input.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">event Action&lt;string&gt;? ContentChanged</code></pre>
+  </div>
+
+
+
+
+
+
+  <h4 class="section">Event Type</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action-1">Action</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+  <h4 class="section" id="NanoByte_StructureEditor_EtoForms_ITextEditor_ContentChanged_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Handlers should throw an exception if the text is invalid. It is then displayed as an error.</p>
+</div>
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/nano-byte/structure-editor/blob/4.4.0/src/StructureEditor.EtoForms/ITextEditor.cs" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          Copyright Bastian Eicher
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
