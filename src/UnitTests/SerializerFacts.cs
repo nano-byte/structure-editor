@@ -3,9 +3,12 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text;
 using AwesomeAssertions;
 using NanoByte.Common;
+using NanoByte.Common.Storage;
 using NanoByte.StructureEditor.Json;
 using NanoByte.StructureEditor.NewtonsoftJson;
 using NanoByte.StructureEditor.Sample;
@@ -105,6 +108,21 @@ public class XmlSerializerFacts : SerializerFacts
     [Fact]
     public void OmitsXmlDeclaration()
         => Serializer.Serialize(new Address()).Should().NotContain("<?xml");
+
+    [Theory]
+    [InlineData("utf-8")]
+    [InlineData("utf-16")]
+    [InlineData("iso-8859-1")]
+    public void LoadUsesDeclaredEncoding(string encoding)
+    {
+        using var file = new TemporaryFile("unit-tests");
+        File.WriteAllText(file, $"<?xml version=\"1.0\" encoding=\"{encoding}\"?><AddressBook Name=\"M\u00FCller\" />", Encoding.GetEncoding(encoding));
+
+        var commandManager = SerializingCommandManager<AddressBook>.Load(file, Serializer);
+
+        commandManager.Target!.Name.Should().Be("M\u00FCller");
+        commandManager.Path.Should().Be(file);
+    }
 }
 
 #if NET

@@ -48,5 +48,10 @@ public class SerializingCommandManager<T>(T target, IStructureSerializer seriali
     /// <exception cref="UnauthorizedAccessException">Read access to the file is not permitted.</exception>
     /// <exception cref="Exception">The <paramref name="serializer"/> failed to deserialize the file's content.</exception>
     public static SerializingCommandManager<T> Load(string path, IStructureSerializer serializer)
-        => new(serializer.Deserialize<T>(File.ReadAllText(path, Encoding.UTF8)), serializer, path);
+    {
+        var target = serializer is XmlStructureSerializer
+            ? XmlStorage.LoadXml<T>(path) // XML files specify their own encoding
+            : serializer.Deserialize<T>(File.ReadAllText(path, Encoding.UTF8));
+        return new(target, serializer, path);
+    }
 }
