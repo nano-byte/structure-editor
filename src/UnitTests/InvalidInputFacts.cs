@@ -58,6 +58,28 @@ public class InvalidInputFacts
         editor.TryCommitPendingChanges().Should().BeTrue();
     });
 
+    private class DerivedUri(string uri) : Uri(uri)
+    {
+        public override bool Equals(object? obj) => obj is DerivedUri other && base.Equals(other);
+        public override int GetHashCode() => base.GetHashCode();
+    }
+
+    [Fact]
+    public void UnchangedDerivedUriIsNotApplied()
+    {
+        var uri = new DerivedUri("http://example.com/");
+        var link = new Link {Href = uri};
+        Run<LinkEditor>(link, (editor, textBox) =>
+        {
+            using var form = new Form {Controls = {editor}};
+            form.ActiveControl = textBox;
+
+            editor.TryCommitPendingChanges().Should().BeTrue();
+            link.Href.Should().BeSameAs(uri);
+            editor.CommandManager.UndoEnabled.Should().BeFalse();
+        });
+    }
+
     public class LinkList
     {
         public List<Link> Links { get; } = [];
