@@ -88,10 +88,14 @@ public class AddressBookEditor : StructureEditor<AddressBook>
         if (dialog.ShowDialog(this) == DialogResult.OK)
         {
             var serializer = GetSerializer(dialog.FileName);
-            if (CommandManager is not SerializingCommandManager<AddressBook> {Serializer: var current} || current != serializer)
-                Open(new SerializingCommandManager<AddressBook>(CommandManager.Target!, serializer));
-
-            CommandManager.Save(dialog.FileName);
+            if (CommandManager is SerializingCommandManager<AddressBook> {Serializer: var current} && current == serializer)
+                CommandManager.Save(dialog.FileName);
+            else
+            {
+                var commandManager = new SerializingCommandManager<AddressBook>(CommandManager.Target!, serializer);
+                commandManager.Save(dialog.FileName);
+                Open(commandManager);
+            }
             return true;
         }
         else return false;
