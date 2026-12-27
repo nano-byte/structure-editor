@@ -168,9 +168,19 @@ public class StructureEditorPresenter<T>
     /// <param name="textChanged"><c>true</c> if the text representation needs to be replaced with <see cref="GetSerialized"/>; <c>false</c> if the text currently shown already represents the node.</param>
     public void Select(Node? node, out bool editorChanged, out bool textChanged)
     {
+        if (node == null) _selectedPath = null;
+        else
+        {
+            bool IsNode(Node x) => ReferenceEquals(x.Target, node.Target) && x.NodeType == node.NodeType;
+
+            // If text was applied but the tree was not rebuilt yet, the node may be below the replaced object, which still holds its old children.
+            // Remembering its position allows GetFallbackTarget() to find its replacement.
+            _selectedPath = FindPath(IsNode, GetRootNodes())
+                         ?? (_selectedPath != null && FindPath(IsNode, GetNodes(SelectedTarget)) is {} subPath ? [.._selectedPath, ..subPath] : null);
+        }
+
         SelectedNode = node;
         _selectedTarget = node?.Target;
-        _selectedPath = node == null ? null : FindPath(x => ReferenceEquals(x.Target, node.Target) && x.NodeType == node.NodeType);
 
         editorChanged = _selectedTarget != _editingTarget;
         _editingTarget = _selectedTarget;
@@ -186,9 +196,9 @@ public class StructureEditorPresenter<T>
     private List<(object? Target, string NodeType, int Index, int SiblingCount)>? _selectedPath;
 
     /// <summary>
-    /// Determines the position of the first node in the structure matching a <paramref name="predicate"/>; <c>null</c> if there is none.
+    /// Determines the position of the first node at or below <paramref name="startNodes"/> matching a <paramref name="predicate"/>; <c>null</c> if there is none.
     /// </summary>
-    private List<(object? Target, string NodeType, int Index, int SiblingCount)>? FindPath(Func<Node, bool> predicate)
+    private List<(object? Target, string NodeType, int Index, int SiblingCount)>? FindPath(Func<Node, bool> predicate, IReadOnlyList<Node> startNodes)
     {
         var path = new List<(object? Target, string NodeType, int Index, int SiblingCount)>();
 
@@ -205,7 +215,7 @@ public class StructureEditorPresenter<T>
             return false;
         }
 
-        return Search(GetRootNodes()) ? path : null;
+        return Search(startNodes) ? path : null;
     }
 
     /// <summary>
@@ -243,9 +253,9 @@ public class StructureEditorPresenter<T>
 
         bool IsTarget(Node node) => ReferenceEquals(node.Target, target);
 
-        var path = FindPath(IsTarget);
+        var path = FindPath(IsTarget, GetRootNodes());
         applyInput();
-        if (path == null || FindPath(IsTarget) != null) return target;
+        if (path == null || FindPath(IsTarget, GetRootNodes()) != null) return target;
 
         object result = target;
         var nodes = GetRootNodes();

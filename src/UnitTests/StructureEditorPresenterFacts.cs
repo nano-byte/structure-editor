@@ -185,6 +185,34 @@ public class StructureEditorPresenterFacts
     }
 
     [Fact]
+    public void SelectingChildReplacedByTextChange()
+    {
+        var group = _presenter.GetNodes(Root.Target)[0];
+        var contact = _presenter.GetNodes(group.Target)[1];
+        Select(group);
+        _presenter.UpdateFromText(_presenter.GetSerialized().Replace("Scientists", "Physicists"));
+
+        Select(contact); // Tree not rebuilt yet
+
+        var newContact = _addressBook.Groups[0].Contacts[1];
+        newContact.Should().NotBeSameAs(contact.Target);
+        _presenter.GetFallbackTarget().Should().BeSameAs(newContact);
+    }
+
+    [Fact]
+    public void SelectingChildRemovedByTextChangeFallsBackToParent()
+    {
+        var group = _presenter.GetNodes(Root.Target)[0];
+        var contact = _presenter.GetNodes(group.Target)[1];
+        Select(group);
+        _presenter.UpdateFromText("<Group Name=\"Scientists\"><Contact FirstName=\"Marie\" LastName=\"Curie\" /></Group>");
+
+        Select(contact); // Tree not rebuilt yet
+
+        _presenter.GetFallbackTarget().Should().BeSameAs(_addressBook.Groups[0]);
+    }
+
+    [Fact]
     public void FallsBackToParentAfterUndoingAdd()
     {
         var group = _addressBook.Groups[0];
