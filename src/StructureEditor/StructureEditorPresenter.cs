@@ -96,6 +96,7 @@ public class StructureEditorPresenter<T>
         CommandManager.TargetUpdated -= OnTargetUpdated;
         CommandManager = commandManager ?? throw new ArgumentNullException(nameof(commandManager));
         CommandManager.TargetUpdated += OnTargetUpdated;
+        _editingTarget = null; // The existing editor control still executes commands on the previous CommandManager
 
         if (commandManager is SerializingCommandManager<T> {Serializer: var serializer}) Serializer = serializer;
     }

@@ -114,6 +114,21 @@ public class StructureEditorPresenterFacts
     }
 
     [Fact]
+    public void OpenReplacesEditorEvenForSameTarget()
+    {
+        Select(Root);
+
+        _presenter.Open(CommandManager.For(_addressBook));
+
+        _presenter.Select(Root, out bool editorChanged, out _);
+        editorChanged.Should().BeTrue(because: "the existing editor control still uses the previous command manager");
+        _presenter.GetEditorControl()!.CommandExecutor.Should().BeSameAs(_presenter.CommandManager);
+
+        _presenter.Select(Root, out editorChanged, out _);
+        editorChanged.Should().BeFalse();
+    }
+
+    [Fact]
     public void ClearingSelectionReplacesText()
     {
         Select(Root);
