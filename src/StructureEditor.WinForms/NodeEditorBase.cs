@@ -107,7 +107,7 @@ public abstract class NodeEditorBase<T> : UserControl, INodeEditor<T>, IInputVal
         control.Validated += (_, _) =>
         {
             string? text = string.IsNullOrEmpty(control.Text) ? null : control.Text;
-            if (text == pointer.Value) return;
+            if (text?.ToUnixNewLine() == pointer.Value?.ToUnixNewLine()) return;
 
             try
             {
@@ -117,14 +117,14 @@ public abstract class NodeEditorBase<T> : UserControl, INodeEditor<T>, IInputVal
             catch (Exception ex)
             {
                 Msg.Inform(this, ex.Message, MsgSeverity.Warn);
-                control.Text = pointer.Value;
+                control.Text = pointer.Value?.ToNativeNewLine();
             }
             #endregion
         };
 
         OnRefresh += () =>
         {
-            if (control.Text != pointer.Value) control.Text = pointer.Value;
+            if (control.Text.ToUnixNewLine() != pointer.Value?.ToUnixNewLine()) control.Text = pointer.Value?.ToNativeNewLine();
         };
     }
 
