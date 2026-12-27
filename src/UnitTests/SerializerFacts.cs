@@ -119,6 +119,20 @@ public class JsonSerializerFacts : SerializerFacts
           "Country": "France"
         }
         """;
+
+    [Theory]
+    [InlineData("Main Street")]
+    [InlineData("Hauptstra\u00DFe")]
+    [InlineData("\U0001F3E0 Street")]
+    public void ErrorColumnIsMeasuredInCharacters(string street)
+    {
+        string line = $"  \"Street\": \"{street}\" x";
+        var exception = Assert.ThrowsAny<Exception>(() => Serializer.Deserialize<Address>($"{{\n{line}\n}}"));
+
+        Serializer.TryGetErrorLocation(exception, out int lineNumber, out int column, out _).Should().BeTrue();
+        lineNumber.Should().Be(2);
+        column.Should().Be(line.IndexOf('x') + 1);
+    }
 }
 #endif
 
