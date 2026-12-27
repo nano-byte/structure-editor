@@ -332,9 +332,21 @@ public class StructureEditor<T> : UserControl, IStructureEditor<T>
                 while (focused != null && focused != _editorPanel && !focused.Focus()) focused = focused.Parent;
             }
         }
+        else if (IsEditorActive())
+            Validate();
 
         _textEditor.CommitPendingChanges();
         return !_textEditor.HasUnappliedChanges && _editorControl is not IInputValidation {HasInvalidInput: true};
+    }
+
+    /// <summary>
+    /// Determines whether a control in the node editor is the window's active control, i.e., has the focus or will receive it once the window is activated.
+    /// </summary>
+    private bool IsEditorActive()
+    {
+        Control? active = FindForm();
+        while (active is ContainerControl {ActiveControl: {} next}) active = next;
+        return active != null && _editorPanel.Contains(active);
     }
     #endregion
 
