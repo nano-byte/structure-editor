@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Eto.Forms;
+using NanoByte.Common;
 using NanoByte.Common.Collections;
 using NanoByte.Common.Undo;
 using NanoByte.Common.Values;
@@ -120,7 +121,7 @@ public class LocalizableTextBox : NodeEditorBase<LocalizableStringCollection>
     {
         string? newValue = string.IsNullOrEmpty(TextControl.Text) ? null : TextControl.Text;
 
-        if (_selectedLanguage == null || Target == null || Target.GetExactLanguage(_selectedLanguage) == newValue) return;
+        if (_selectedLanguage == null || Target == null || Target.GetExactLanguage(_selectedLanguage)?.ToUnixNewLine() == newValue?.ToUnixNewLine()) return;
 
         if (CommandExecutor == null) Target.Set(_selectedLanguage, newValue);
         else CommandExecutor.Execute(new SetLocalizableString(Target, new LocalizableString {Language = _selectedLanguage, Value = newValue}));

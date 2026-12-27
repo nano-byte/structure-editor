@@ -144,7 +144,7 @@ public abstract class NodeEditorBase<T> : Panel, INodeEditor<T>, IPendingChanges
         {
             string? text = getText();
             if (string.IsNullOrEmpty(text)) text = null;
-            if (text == pointer.Value) return;
+            if (text?.ToUnixNewLine() == pointer.Value?.ToUnixNewLine()) return;
 
             try
             {
@@ -172,7 +172,7 @@ public abstract class NodeEditorBase<T> : Panel, INodeEditor<T>, IPendingChanges
         OnRefresh += () =>
         {
             string text = pointer.Value ?? "";
-            if (getText() != text) setText(text);
+            if (getText()?.ToUnixNewLine() != text.ToUnixNewLine()) setText(text);
         };
     }
 
